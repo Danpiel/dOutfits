@@ -13,8 +13,10 @@ For **World of Warcraft: Forever** (1.60) and **Retail** (12.x). On [CurseForge]
 
 ## The list of sets
 
-A button in the top right corner of the character sheet opens the list next to the sheet
-(Shift-drag moves the button). Also `/dof` or the addon compartment of the minimap.
+The **dOutfits** tab of the character window opens the list next to the window. The tab joins the
+end of the window's own row of tabs, beside other addons' tabs (GearSetImprover's, say): the
+game's side tab on WoW Forever, a flat tab when EllesmereUI lays the tabs along the bottom. Also
+`/dof` or the addon compartment of the minimap.
 
 - **Click** a set to put it on, **drag** it to an action bar, **right click** for more: put on, to
   the bank, take from the bank, a new rule for this set.
@@ -26,7 +28,7 @@ A button in the top right corner of the character sheet opens the list next to t
 
 ## Rules
 
-`/dof rules`, right click on the sheet button, or the **Rules** button of the list. A rule is a set
+`/dof rules`, right click on the dOutfits tab of the character window, or the **Rules** button of the list. A rule is a set
 and its conditions: while **all** of them hold, the set is worn. When they stop holding, what the
 set replaced comes back. Slots you changed yourself in the meantime are left alone.
 
@@ -106,8 +108,10 @@ dOutfits работает только с комплектами. Создаёт
 
 ### Список комплектов
 
-Кнопка в правом верхнем углу окна персонажа открывает список рядом с ним (Shift + перетаскивание
-сдвигает кнопку). Ещё — `/dof` или меню аддонов у миникарты.
+Вкладка **dOutfits** окна персонажа открывает список рядом с окном. Вкладка встаёт в конец ряда
+вкладок самого окна, рядом с вкладками других аддонов (например, GearSetImprover): родная боковая
+вкладка в WoW Forever, плоская — когда EllesmereUI выстраивает вкладки внизу. Ещё — `/dof` или
+меню аддонов у миникарты.
 
 - **Клик** по комплекту — надеть, **перетащить** — на панель команд, **правый клик** — ещё:
   надеть, в банк, из банка, новое правило для комплекта.
@@ -119,7 +123,7 @@ dOutfits работает только с комплектами. Создаёт
 
 ### Правила
 
-`/dof rules`, правый клик по кнопке в окне персонажа или кнопка **Правила** в списке. Правило —
+`/dof rules`, правый клик по вкладке dOutfits в окне персонажа или кнопка **Правила** в списке. Правило —
 это комплект и условия: пока выполняются **все** условия, комплект надет. Когда перестают —
 возвращается то, что комплект заменил. Ячейки, которые вы тем временем сменили сами, не трогаются.
 

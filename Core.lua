@@ -222,9 +222,6 @@ local function SanitizeChar(char)
 		end
 	end
 	clean.snapshot = SanitizeSnapshot(char.snapshot)
-	if type(char.button) == "table" and tonumber(char.button.x) and tonumber(char.button.y) then
-		clean.button = { x = tonumber(char.button.x), y = tonumber(char.button.y) }
-	end
 	if type(char.panel) == "table" and type(char.panel.point) == "string" and tonumber(char.panel.x) and tonumber(char.panel.y) then
 		clean.panel = { point = char.panel.point, x = tonumber(char.panel.x), y = tonumber(char.panel.y) }
 	end

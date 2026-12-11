@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1
+
+- The list of sets opens from a dOutfits tab in the character window's own row of tabs, after its
+  last tab and beside other addons' tabs: the game's side tab on WoW Forever, a flat tab with a
+  label in EllesmereUI's bottom row, a tab beside the window on Retail. Left click: the list; right
+  click: the rules. It replaces the small button on the character model.
+- The list beside the character window no longer covers the window's side tabs.
+- A new icon in the game's own painted style.
+
 ## 1.0.0
 
 First release.

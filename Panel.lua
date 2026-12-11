@@ -1,4 +1,4 @@
--- The list of sets: a button on the character sheet opens it beside the sheet, and it opens by
+-- The list of sets: a tab on the character window opens it beside the window, and it opens by
 -- itself at the banker. Click a set to put it on, drag it to an action bar, right click for more;
 -- at the banker every set has "To bank" and "Take". The list follows the look of the settings:
 -- flat (EllesmereUI's colors and font when it is installed) or the game's own.
@@ -76,76 +76,502 @@ local function Tooltip(owner, title, ...)
 end
 
 ------------------------------------------------------------------------
--- The button on the character sheet
+-- The tab on the character window
 ------------------------------------------------------------------------
 
-function Panel:CreateSheetButton()
-	if self.sheetButton or not _G.PaperDollFrame then
-		return
+-- The list opens from a tab in the character window's own row of tabs, after the last one shown,
+-- other addons' tabs included (GearSetImprover adds its tab the same way). On WoW Forever the row
+-- runs down the window's right edge and the tab is the game's own side tab; EllesmereUI can lay
+-- the row along the bottom, and there the tab takes its flat look. A client without the row
+-- (Retail) gets the tab beside the window.
+
+local TAB_TEMPLATE = "LargeSideTabButtonTemplate"
+-- Tabs of other addons that join the row without being its children.
+local OTHER_TABS = { "TalentsForeverBookCharacterTab" }
+local NATIVE_PARTS = { "Background", "Icon", "Mask", "SelectedTexture", "TabGlow", "HighlightTexture" }
+local FLAT_PARTS = { "flatBack", "flatWash", "flatLine", "flatIcon", "flatLabel" }
+local FLAT_PAD, FLAT_ICON, FLAT_GAP = 10, 16, 5
+
+local function TabRow()
+	local sheet = _G.CharacterFrame
+	return sheet and (sheet.ModeTabs or _G.CharacterFrameModeTabs)
+end
+
+-- An anchor that hangs one tab after another, across the row or down it.
+local function Chained(horizontal, point, relativePoint)
+	if horizontal then
+		return (point == "LEFT" or point == "TOPLEFT" or point == "BOTTOMLEFT")
+			and (relativePoint == "RIGHT" or relativePoint == "TOPRIGHT" or relativePoint == "BOTTOMRIGHT")
 	end
-	local parent = _G.PaperDollFrame
-	local anchor = _G.CharacterModelScene or parent
-	local button = CreateFrame("Button", "dOutfitsSheetButton", parent)
-	button:SetSize(28, 28)
-	button:SetFrameStrata(parent:GetFrameStrata())
-	button:SetFrameLevel((anchor:GetFrameLevel() or 1) + 80)
-	button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	button:RegisterForDrag("LeftButton")
-	button:SetMovable(true)
+	return (point == "TOPLEFT" or point == "TOP" or point == "TOPRIGHT")
+		and (relativePoint == "BOTTOMLEFT" or relativePoint == "BOTTOM" or relativePoint == "BOTTOMRIGHT")
+end
 
-	local icon = button:CreateTexture(nil, "ARTWORK")
-	icon:SetAllPoints()
-	icon:SetTexture(ns.ICON)
-	button.icon = icon
-	local highlight = button:CreateTexture(nil, "HIGHLIGHT")
-	highlight:SetAllPoints()
-	highlight:SetColorTexture(1, 1, 1, 0.15)
-
-	local function Place()
-		local offset = ns.char and ns.char.button
-		button:ClearAllPoints()
-		button:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", offset and offset.x or -8, offset and offset.y or -8)
+-- True when the first anchor of frame leads, through other frames, to target: hanging target on
+-- frame would make a loop.
+local function DependsOn(frame, target)
+	for _ = 1, 32 do
+		local _, relative = frame:GetPoint(1)
+		if relative == target then
+			return true
+		elseif type(relative) ~= "table" or not relative.GetPoint then
+			return false
+		end
+		frame = relative
 	end
-	Place()
+	return true
+end
 
-	button:SetScript("OnClick", Guard(function(_, mouse)
-		if mouse == "RightButton" then
-			ns.Options:Open()
-		else
-			Panel:Toggle()
+-- Whether the row runs across (EllesmereUI's bottom row) or down (the game's side tabs).
+local function Horizontal(row, previous, last)
+	if previous then
+		local point, relative, relativePoint, x, y = last:GetPoint(1)
+		if relative == previous then
+			if Chained(true, point, relativePoint) then
+				return true
+			elseif Chained(false, point, relativePoint) then
+				return false
+			end
 		end
-	end))
-	-- Shift-drag moves it; the place is kept per character.
-	button:SetScript("OnDragStart", function(self)
-		if IsShiftKeyDown() then
-			self:StartMoving()
-			self.moving = true
+		local point2, relative2, relativePoint2, x2, y2 = previous:GetPoint(1)
+		if relative and relative == relative2 and point == point2 and relativePoint == relativePoint2 then
+			local dx, dy = math.abs((x or 0) - (x2 or 0)), math.abs((y or 0) - (y2 or 0))
+			if dx > 5 and dx > dy then
+				return true
+			elseif dy > 5 and dy > dx then
+				return false
+			end
 		end
-	end)
-	button:SetScript("OnDragStop", Guard(function(self)
-		if not self.moving then
+		local left, top, left2, top2 = last:GetLeft(), last:GetTop(), previous:GetLeft(), previous:GetTop()
+		if left and top and left2 and top2 then
+			local dx, dy = math.abs(left - left2), math.abs(top - top2)
+			if dx > 5 and dx > dy then
+				return true
+			elseif dy > 5 then
+				return false
+			end
+		end
+	end
+	-- One tab shown: the row's own place tells. EllesmereUI hangs it under the window.
+	local point, _, relativePoint = row:GetPoint(1)
+	return point == "TOPLEFT" and relativePoint == "BOTTOMLEFT"
+end
+
+-- The tab to hang ours after and how (point, relative point, x, y), and the row's direction.
+-- Nothing when the window has no row of tabs.
+local function TabSlot(tab)
+	local row = TabRow()
+	if not row then
+		return nil
+	end
+	local stock, previous, last = {}, nil, nil
+	if type(row.Tabs) == "table" then
+		for _, other in ipairs(row.Tabs) do
+			stock[other] = true
+			if other ~= tab and other:IsShown() then
+				previous, last = last, other
+			end
+		end
+	end
+	if not last then
+		return nil
+	end
+	local horizontal = Horizontal(row, previous, last)
+	local point, relativePoint, x, y = "TOPLEFT", "BOTTOMLEFT", 0, -2
+	if horizontal then
+		point, relativePoint, x, y = "TOPLEFT", "TOPRIGHT", 1, 0
+	end
+	-- The gap the row leaves between the game's own tabs.
+	if previous then
+		local lastPoint, relative, lastRelativePoint, lastX, lastY = last:GetPoint(1)
+		local previousPoint, previousRelative, previousRelativePoint, previousX, previousY = previous:GetPoint(1)
+		if relative == previous and Chained(horizontal, lastPoint, lastRelativePoint) then
+			point, relativePoint, x, y = lastPoint, lastRelativePoint, lastX or 0, lastY or 0
+		elseif relative and relative == previousRelative and lastPoint == previousPoint and lastRelativePoint == previousRelativePoint then
+			-- Every tab hangs from one place (EllesmereUI): the gap is what the steps leave.
+			if horizontal then
+				local gap = (lastX or 0) - (previousX or 0) - previous:GetWidth()
+				if gap >= 0 and gap <= 20 then
+					x = gap
+				end
+			else
+				local gap = (lastY or 0) - (previousY or 0) + previous:GetHeight()
+				if gap >= -20 and gap <= 10 then
+					y = gap
+				end
+			end
+		end
+	end
+	-- Tabs other addons have hung after it come first.
+	local others = { row:GetChildren() }
+	for _, name in ipairs(OTHER_TABS) do
+		others[#others + 1] = _G[name]
+	end
+	local passed, found = {}, true
+	while found do
+		found = false
+		for _, other in ipairs(others) do
+			if other ~= tab and not stock[other] and not passed[other] and other:IsShown() then
+				local otherPoint, relative, otherRelativePoint = other:GetPoint(1)
+				if relative == last and Chained(horizontal, otherPoint, otherRelativePoint) and not DependsOn(other, tab) then
+					passed[other] = true
+					last, found = other, true
+					break
+				end
+			end
+		end
+	end
+	return last, point, relativePoint, x, y, horizontal
+end
+
+-- EllesmereUI's bottom row: low flat tabs with a label.
+local function FlatRow(horizontal, last)
+	if not horizontal or not last then
+		return false
+	end
+	local height = last:GetHeight() or 0
+	return height >= 16 and height <= 38
+end
+
+-- The font of a label on the tab before ours, so the flat tab reads like its neighbours.
+local function NeighbourFont(last)
+	for _, region in ipairs({ last:GetRegions() }) do
+		if region.GetObjectType and region:GetObjectType() == "FontString" and region:IsShown() then
+			local text = region:GetText()
+			local font, size, flags = region:GetFont()
+			if text and text ~= "" and font and size and size > 0 then
+				return font, size, flags
+			end
+		end
+	end
+end
+
+local function HideParts(tab, parts)
+	for _, key in ipairs(parts) do
+		if tab[key] then
+			tab[key]:Hide()
+		end
+	end
+end
+
+-- The right edge of the character window past the tabs that run down its side, in screen units;
+-- and the window's own right edge.
+local function SheetEdge(sheet)
+	local right = sheet:GetRight()
+	if not right then
+		return nil
+	end
+	local edge = right * sheet:GetEffectiveScale()
+	local tab = Panel.tab
+	if tab and not tab.horizontal then
+		local frames = { tab }
+		local row = TabRow()
+		if row and row:IsShown() then
+			for _, child in ipairs({ row:GetChildren() }) do
+				frames[#frames + 1] = child
+			end
+			for _, name in ipairs(OTHER_TABS) do
+				frames[#frames + 1] = _G[name]
+			end
+		end
+		for _, frame in ipairs(frames) do
+			local frameRight = frame:IsVisible() and frame:GetRight()
+			if frameRight then
+				edge = math.max(edge, frameRight * frame:GetEffectiveScale())
+			end
+		end
+	end
+	return edge, right
+end
+
+local function HangTab(tab, point, relative, relativePoint, x, y)
+	if tab:GetNumPoints() == 1 then
+		local p, r, rp, px, py = tab:GetPoint(1)
+		if p == point and r == relative and rp == relativePoint
+			and math.abs((px or 0) - x) < 0.5 and math.abs((py or 0) - y) < 0.5 then
 			return
 		end
-		self.moving = nil
-		self:StopMovingOrSizing()
-		if self.SetUserPlaced then
-			self:SetUserPlaced(false)
-		end
-		local x = (self:GetRight() or 0) - (anchor:GetRight() or 0)
-		local y = (self:GetTop() or 0) - (anchor:GetTop() or 0)
-		ns.char.button = { x = math.floor(x + 0.5), y = math.floor(y + 0.5) }
-		Place()
-	end))
-	Tooltip(button, "dOutfits", L["Click: the list of sets"], L["Right click: rules"], GREY .. L["Shift-drag: move this button"] .. "|r")
-	self.sheetButton = button
+	end
+	tab:ClearAllPoints()
+	tab:SetPoint(point, relative, relativePoint, x, y)
+end
 
-	if _G.CharacterFrame then
-		_G.CharacterFrame:HookScript("OnHide", function()
-			if Panel.frame and Panel.docked and not Inventory.bankOpen then
-				Panel.frame:Hide()
+function Panel:StyleTab(flat, last)
+	local tab = self.tab
+	tab.flat = flat
+	if flat then
+		HideParts(tab, NATIVE_PARTS)
+		if not tab.flatBack then
+			tab.flatBack = tab:CreateTexture(nil, "BACKGROUND", nil, -8)
+			tab.flatBack:SetAllPoints()
+			tab.flatBack:SetColorTexture(0.068, 0.056, 0.052, 1)
+			tab.flatWash = tab:CreateTexture(nil, "ARTWORK", nil, -6)
+			tab.flatWash:SetAllPoints()
+			tab.flatWash:SetColorTexture(1, 1, 1, 0.04)
+			tab.flatWash:SetBlendMode("ADD")
+			tab.flatLine = tab:CreateTexture(nil, "OVERLAY", nil, 6)
+			tab.flatLine:SetColorTexture(1, 1, 1, 1)
+			tab.flatLine:SetHeight(1)
+			tab.flatLine:SetPoint("BOTTOMLEFT")
+			tab.flatLine:SetPoint("BOTTOMRIGHT")
+			tab.flatIcon = tab:CreateTexture(nil, "ARTWORK")
+			tab.flatIcon:SetSize(FLAT_ICON, FLAT_ICON)
+			tab.flatIcon:SetPoint("LEFT", FLAT_PAD, 0)
+			tab.flatIcon:SetTexture(ns.ICON)
+			tab.flatIcon:SetTexCoord(0.04, 0.96, 0.04, 0.96)
+			tab.flatLabel = tab:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+			tab.flatLabel:SetPoint("LEFT", tab.flatIcon, "RIGHT", FLAT_GAP, 0)
+		end
+		local font, size, flags = NeighbourFont(last)
+		if not (font and tab.flatLabel:SetFont(font, size, flags or "")) then
+			Skin:FontString(tab.flatLabel, size or 11)
+		end
+		tab.flatLabel:SetText("dOutfits")
+		tab.flatBack:Show()
+		tab.flatIcon:Show()
+		tab:SetHeight(last:GetHeight())
+		return
+	end
+	HideParts(tab, FLAT_PARTS)
+	local width, height
+	if tab.native then
+		width, height = tab.nativeWidth, tab.nativeHeight
+	elseif last then
+		width, height = last:GetSize()
+	end
+	if not (width and height and width > 10 and height > 10) then
+		width, height = 43, 55
+	end
+	tab:SetSize(width, height)
+	tab.Background:Show()
+	if tab.Mask then
+		tab.Mask:Show()
+	end
+	tab.Icon:SetTexture(ns.ICON)
+	tab.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	if tab.native then
+		if tab.SetFillToInterior then
+			tab:SetFillToInterior(true, 50)
+		else
+			tab.fillToInterior = true
+			tab.Icon:SetSize(50, 50)
+		end
+	else
+		tab.Icon:SetSize(math.min(width, height) - 9, math.min(width, height) - 9)
+	end
+	tab.Icon:Show()
+end
+
+-- In EllesmereUI's bottom row the label goes when the tab would run past the window's edge.
+function Panel:FitTab()
+	local tab = self.tab
+	local wide = math.ceil(FLAT_PAD + FLAT_ICON + FLAT_GAP + (tab.flatLabel:GetStringWidth() or 0) + FLAT_PAD)
+	local fits = true
+	local row = TabRow()
+	local left, right = tab:GetLeft(), row and row:GetRight()
+	if left and right then
+		local scale = tab:GetEffectiveScale()
+		fits = (left + wide) * scale <= right * row:GetEffectiveScale() + 1
+	end
+	tab.flatLabel:SetShown(fits)
+	tab:SetWidth(fits and wide or FLAT_PAD + FLAT_ICON + FLAT_PAD)
+end
+
+-- Selected while the list is open.
+function Panel:SyncTab()
+	local tab = self.tab
+	if not tab then
+		return
+	end
+	local open = self.frame and self.frame:IsShown() or false
+	if tab.flat then
+		local lit = open or tab.hovered or false
+		HideParts(tab, NATIVE_PARTS)
+		tab.flatLine:SetShown(open)
+		tab.flatWash:SetShown(lit)
+		tab.flatLabel:SetTextColor(1, 1, 1, lit and 1 or 0.5)
+		tab.flatIcon:SetAlpha(lit and 1 or 0.85)
+		return
+	end
+	if tab.SetChecked then
+		tab:SetChecked(open)
+	end
+	if tab.SelectedTexture then
+		tab.SelectedTexture:SetShown(open)
+	end
+	-- The game's side tab may put its own picture back when it is checked.
+	tab.Icon:SetTexture(ns.ICON)
+	tab.Icon:Show()
+end
+
+function Panel:PlaceTab()
+	local tab = self.tab
+	if not tab then
+		return
+	end
+	local last, point, relativePoint, x, y, horizontal = TabSlot(tab)
+	tab.horizontal = horizontal or false
+	local flat = FlatRow(horizontal, last)
+	self:StyleTab(flat, last)
+	if last then
+		local scale = last:GetScale()
+		if scale and scale > 0 and math.abs(tab:GetScale() - scale) > 0.001 then
+			tab:SetScale(scale)
+		end
+		HangTab(tab, point, last, relativePoint, x, y)
+		local level = last:GetFrameLevel()
+		if level and tab:GetFrameLevel() ~= level then
+			tab:SetFrameLevel(level)
+		end
+	else
+		HangTab(tab, "TOPLEFT", _G.CharacterFrame, "TOPRIGHT", 2, -40)
+	end
+	tab:Show()
+	if flat then
+		self:FitTab()
+	end
+	self:SyncTab()
+	-- The list beside the window keeps clear of the tabs.
+	if self.frame and self.frame:IsShown() and self.docked then
+		self:Place()
+	end
+end
+
+-- Many changes to the row come in one frame: they are laid out once, after the row's own layout.
+function Panel:QueueTab()
+	if self.tabQueued then
+		return
+	end
+	self.tabQueued = true
+	C_Timer.After(0, Guard(function()
+		Panel.tabQueued = false
+		Panel:PlaceTab()
+	end))
+end
+
+local function TabClick(button)
+	if PlaySound and SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB then
+		PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
+	end
+	if button == "RightButton" then
+		ns.Options:Open()
+	else
+		Panel:Toggle()
+	end
+	Panel:SyncTab()
+end
+
+function Panel:CreateTab()
+	local sheet = _G.CharacterFrame
+	if self.tab or not sheet then
+		return
+	end
+	local row = TabRow()
+	local parent = row or sheet
+	local tab
+	local known = not (C_XMLUtil and C_XMLUtil.GetTemplateInfo) or C_XMLUtil.GetTemplateInfo(TAB_TEMPLATE) ~= nil
+	if known then
+		local ok, made = pcall(CreateFrame, "Frame", "dOutfitsSheetTab", parent, TAB_TEMPLATE)
+		if ok and made and made.Icon and made.Background and made.SetChecked then
+			tab = made
+			tab.native = true
+			tab.nativeWidth, tab.nativeHeight = tab:GetSize()
+		elseif ok and made then
+			made:Hide()
+		end
+	end
+	if not tab then
+		tab = CreateFrame("CheckButton", "dOutfitsSheetTab", parent)
+		tab.Background = tab:CreateTexture(nil, "BACKGROUND")
+		tab.Background:SetAllPoints()
+		tab.Background:SetColorTexture(0, 0, 0, 0.6)
+		tab.Icon = tab:CreateTexture(nil, "ARTWORK")
+		tab.Icon:SetPoint("CENTER")
+		tab.SelectedTexture = tab:CreateTexture(nil, "OVERLAY")
+		tab.SelectedTexture:SetAllPoints(tab.Icon)
+		tab.SelectedTexture:SetColorTexture(1, 0.82, 0, 0.25)
+		tab.SelectedTexture:Hide()
+		tab.HighlightTexture = tab:CreateTexture(nil, "OVERLAY", nil, 1)
+		tab.HighlightTexture:SetAllPoints(tab.Icon)
+		tab.HighlightTexture:SetColorTexture(1, 1, 1, 0.15)
+		tab.HighlightTexture:Hide()
+	end
+	self.tab = tab
+
+	-- The game's side tab answers the left button through its own handler; the right button
+	-- (and every button of the plain tab) comes here directly.
+	if tab.native and tab.SetCustomOnMouseUpHandler then
+		tab:SetCustomOnMouseUpHandler(Guard(function(_, button, upInside)
+			if button == "LeftButton" and upInside then
+				TabClick(button)
 			end
+		end))
+		tab:HookScript("OnMouseUp", Guard(function(self, button)
+			if button == "RightButton" and self:IsMouseOver() then
+				TabClick(button)
+			end
+		end))
+	elseif tab.RegisterForClicks then
+		tab:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		tab:SetScript("OnClick", Guard(function(_, button)
+			TabClick(button)
+		end))
+	else
+		tab:EnableMouse(true)
+		tab:HookScript("OnMouseUp", Guard(function(self, button)
+			if self:IsMouseOver() then
+				TabClick(button)
+			end
+		end))
+	end
+	tab:HookScript("OnEnter", Guard(function(self)
+		self.hovered = true
+		if not self.flat and self.HighlightTexture then
+			self.HighlightTexture:Show()
+		end
+		Panel:SyncTab()
+		GameTooltip:SetOwner(self, self.horizontal and "ANCHOR_TOP" or "ANCHOR_RIGHT")
+		GameTooltip:SetText("dOutfits", 1, 1, 1)
+		GameTooltip:AddLine(L["Click: the list of sets"], nil, nil, nil, true)
+		GameTooltip:AddLine(L["Right click: rules"], nil, nil, nil, true)
+		GameTooltip:Show()
+	end))
+	tab:HookScript("OnLeave", Guard(function(self)
+		self.hovered = false
+		if self.HighlightTexture then
+			self.HighlightTexture:Hide()
+		end
+		Panel:SyncTab()
+		GameTooltip:Hide()
+	end))
+
+	-- The row is laid out again when the window opens, when a tab shows or hides, and when a
+	-- skin (EllesmereUI) rebuilds it.
+	if type(sheet.UpdateTabLayout) == "function" then
+		hooksecurefunc(sheet, "UpdateTabLayout", function()
+			Panel:QueueTab()
 		end)
 	end
+	sheet:HookScript("OnShow", Guard(function()
+		Panel:PlaceTab()
+		Panel:QueueTab()
+	end))
+	sheet:HookScript("OnSizeChanged", function()
+		Panel:QueueTab()
+	end)
+	if row then
+		row:HookScript("OnShow", function()
+			Panel:QueueTab()
+		end)
+		row:HookScript("OnSizeChanged", function()
+			Panel:QueueTab()
+		end)
+	end
+	-- Some addons add their tab a moment after the login.
+	C_Timer.After(1.1, Guard(function()
+		Panel:PlaceTab()
+	end))
+	self:PlaceTab()
 end
 
 ------------------------------------------------------------------------
@@ -191,6 +617,10 @@ function Panel:CreateFrame()
 	end))
 	frame:SetScript("OnShow", Guard(function()
 		Panel:Refresh()
+		Panel:SyncTab()
+	end))
+	frame:SetScript("OnHide", Guard(function()
+		Panel:SyncTab()
 	end))
 
 	local title = Text(frame, 14, "GameFontNormalLarge")
@@ -484,7 +914,13 @@ function Panel:Place()
 	frame:ClearAllPoints()
 	local sheet = _G.CharacterFrame
 	if sheet and sheet:IsShown() then
-		frame:SetPoint("TOPLEFT", sheet, "TOPRIGHT", 4, 0)
+		-- Clear of the game's side tabs, which hang off the window's right edge.
+		local x = 4
+		local edge, right = SheetEdge(sheet)
+		if edge then
+			x = x + (edge - right * sheet:GetEffectiveScale()) / frame:GetEffectiveScale()
+		end
+		frame:SetPoint("TOPLEFT", sheet, "TOPRIGHT", x, 0)
 		self.docked = true
 		return
 	end
@@ -530,25 +966,38 @@ function Panel:OnBank(open)
 	self:Refresh()
 end
 
+-- The character window: its tab, and the list follows it while docked.
+function Panel:HookSheet()
+	local sheet = _G.CharacterFrame
+	if self.sheetHooked or not sheet then
+		return
+	end
+	self.sheetHooked = true
+	self:CreateTab()
+	sheet:HookScript("OnShow", function()
+		if Panel.frame and Panel.frame:IsShown() then
+			Panel:Place()
+		end
+	end)
+	sheet:HookScript("OnHide", function()
+		if Panel.frame and Panel.docked and not Inventory.bankOpen then
+			Panel.frame:Hide()
+		end
+	end)
+end
+
 function Panel:Init()
-	if _G.PaperDollFrame then
-		self:CreateSheetButton()
-	else
-		-- The character sheet loads later on some clients.
-		local waiter = CreateFrame("Frame")
-		waiter:RegisterEvent("ADDON_LOADED")
-		waiter:SetScript("OnEvent", Guard(function(w)
-			if _G.PaperDollFrame then
-				w:UnregisterAllEvents()
-				Panel:CreateSheetButton()
-			end
-		end))
-	end
 	if _G.CharacterFrame then
-		_G.CharacterFrame:HookScript("OnShow", function()
-			if Panel.frame and Panel.frame:IsShown() then
-				Panel:Place()
-			end
-		end)
+		self:HookSheet()
+		return
 	end
+	-- The character window loads later on some clients.
+	local waiter = CreateFrame("Frame")
+	waiter:RegisterEvent("ADDON_LOADED")
+	waiter:SetScript("OnEvent", Guard(function(w)
+		if _G.CharacterFrame then
+			w:UnregisterAllEvents()
+			Panel:HookSheet()
+		end
+	end))
 end

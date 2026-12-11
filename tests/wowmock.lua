@@ -79,7 +79,7 @@ for _, name in ipairs({
 	"SetJustifyH", "SetJustifyV", "SetTextColor", "SetWordWrap", "SetColorTexture", "SetTexCoord", "SetDesaturated",
 	"SetAutoFocus", "HighlightText", "SetBackdrop", "SetBackdropColor", "SetBackdropBorderColor", "AddLine",
 	"SetOwner", "SetMultiLine", "SetMaxLetters", "SetFontObject", "SetFrameStrata", "RegisterForDrag",
-	"SetClampedToScreen", "SetScale", "SetMovable", "SetCursorPosition", "SetTextInsets", "SetVertexColor",
+	"SetClampedToScreen", "SetMovable", "SetCursorPosition", "SetTextInsets", "SetVertexColor",
 	"SetUserPlaced", "StartMoving", "StopMovingOrSizing", "SetDefaultText", "CloseMenu", "SetDrawLayer",
 	"SetHitRectInsets", "SetNormalFontObject", "SetHighlightFontObject", "SetDisabledFontObject",
 	"SetPushedTextOffset", "SetShadowOffset", "SetShadowColor", "SetNormalTexture", "SetHighlightTexture",
@@ -114,10 +114,14 @@ function Widget:SetHeight(h) self.__height = h end
 function Widget:GetWidth() return self.__width end
 function Widget:GetHeight() return self.__height end
 function Widget:GetSize() return self.__width, self.__height end
-function Widget:GetRight() return 0 end
-function Widget:GetTop() return 0 end
-function Widget:GetLeft() return 0 end
-function Widget:GetBottom() return 0 end
+function Widget:GetRight() return self.__right or 0 end
+function Widget:GetTop() return self.__top or 0 end
+function Widget:GetLeft() return self.__left or 0 end
+function Widget:GetBottom() return self.__bottom or 0 end
+function Widget:SetScale(s) self.__scale = s end
+function Widget:GetScale() return self.__scale or 1 end
+function Widget:GetEffectiveScale() return self.__scale or 1 end
+function Widget:GetObjectType() return self.__kind end
 function Widget:GetStringWidth() return #tostring(self.__text or "") * 6 end
 function Widget:GetFrameStrata() return "MEDIUM" end
 
@@ -199,7 +203,7 @@ function Widget:EnableMouse(e) self.__mouse = e end
 function Widget:SetChecked(c) self.__checked = c and true or false end
 function Widget:GetChecked() return self.__checked end
 function Widget:RegisterForClicks(...) self.__clicks = { ... } end
-function Widget:IsMouseOver() return false end
+function Widget:IsMouseOver() return self.__mouseOver or false end
 function Widget:GetRegions() end
 function Widget:GetChildren() return unpack(self.__children) end
 function Widget:SetFocus()
@@ -545,10 +549,30 @@ function M.Install(env)
 		if template == "WowStyle1DropdownTemplate" then
 			w.Text = newWidget("FontString", nil, w)
 		end
+		if template == "LargeSideTabButtonTemplate" and M.toc == 16001 then
+			M.SideTab(w)
+		end
 		if name then env[name] = w end
 		return w
 	end
 	env.CreateFont = function(name) return newWidget("Font", name) end
+	env.C_XMLUtil = {
+		GetTemplateInfo = function(name)
+			if name == "LargeSideTabButtonTemplate" and M.toc ~= 16001 then return nil end
+			return { type = "Frame" }
+		end,
+	}
+	env.hooksecurefunc = function(object, name, hook)
+		if type(object) == "string" then object, name, hook = env, object, name end
+		local original = object[name]
+		object[name] = function(...)
+			local results = { original(...) }
+			hook(...)
+			return unpack(results)
+		end
+	end
+	env.SOUNDKIT = { IG_CHARACTER_INFO_TAB = 841 }
+	env.PlaySound = function(id) M.sound = id end
 	env.Mixin = function(object, ...)
 		for _, mixin in ipairs({ ... }) do
 			for k, v in pairs(mixin) do object[k] = v end
@@ -625,6 +649,36 @@ function M.Install(env)
 	env.CharacterFrame.__shown = false
 	env.PaperDollFrame = newWidget("Frame", "PaperDollFrame", env.CharacterFrame)
 	env.CharacterModelScene = newWidget("Frame", "CharacterModelScene", env.PaperDollFrame)
+	if M.toc == 16001 then
+		local sheet = env.CharacterFrame
+		local row = newWidget("Frame", "CharacterFrameModeTabs", sheet)
+		row:SetSize(64, 384)
+		row:SetPoint("TOPLEFT", sheet, "TOPRIGHT", 0, -30)
+		row.Tabs = {}
+		sheet.ModeTabs = row
+		env.CharacterFrameModeTabs = row
+		for i = 1, 6 do
+			local tab = newWidget("Frame", "CharacterFrameModeTab" .. i, row)
+			M.SideTab(tab)
+			row.Tabs[i] = tab
+			env["CharacterFrameModeTab" .. i] = tab
+		end
+		function sheet:UpdateTabLayout()
+			local previous
+			for _, tab in ipairs(self.ModeTabs.Tabs) do
+				tab:ClearAllPoints()
+				if tab:IsShown() then
+					if previous then
+						tab:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -2)
+					else
+						tab:SetPoint("TOPLEFT", self.ModeTabs, "TOPLEFT")
+					end
+					previous = tab
+				end
+			end
+		end
+		sheet:UpdateTabLayout()
+	end
 
 	-- Conditions
 	env.IsMounted = function() return S.mounted end
@@ -867,6 +921,32 @@ end
 function M.CloseBank()
 	M.W.bankOpen = false
 	M.Fire("BANKFRAME_CLOSED")
+end
+
+function M.SideTab(w)
+	w:SetSize(43, 55)
+	for _, key in ipairs({ "Background", "Icon", "Mask", "SelectedTexture", "TabGlow", "HighlightTexture" }) do
+		w[key] = newWidget("Texture", nil, w)
+	end
+	w.SelectedTexture.__shown = false
+	w.HighlightTexture.__shown = false
+	function w:SetCustomOnMouseUpHandler(handler) self.__customUp = handler end
+	function w:SetFillToInterior(fill, size) self.__fill = size end
+	function w:SetChecked(checked)
+		self.__checked = checked and true or false
+		self.SelectedTexture:SetShown(checked)
+		self.Icon:SetTexture("atlas:side-tab")
+	end
+	w.__scripts.OnMouseUp = function(self, button)
+		if self.__customUp then self.__customUp(self, button, true) end
+	end
+end
+
+-- A mouse click on a frame that takes the mouse button by OnMouseUp.
+function M.MouseUp(frame, button)
+	frame.__mouseOver = true
+	frame.__scripts.OnMouseUp(frame, button or "LeftButton")
+	frame.__mouseOver = false
 end
 
 function M.InstallEllesmere(env)

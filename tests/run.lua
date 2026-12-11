@@ -135,7 +135,8 @@ test("loads and logs in", function()
 	check(env.SlashCmdList.DOUTFITS ~= nil, "slash command")
 	check(#M.categories == 1 and M.categories[1].name == "dOutfits", "a page in the game's options")
 	check(ns.char and ns.char.enabled and #ns.char.rules == 0, "character defaults")
-	check(env.dOutfitsSheetButton ~= nil and env.dOutfitsSheetButton:GetParent() == env.PaperDollFrame, "button on the character sheet")
+	local tab = env.dOutfitsSheetTab
+	check(tab ~= nil and tab:GetParent() == env.CharacterFrameModeTabs and tab.native, "a tab in the character window's row")
 	check(ns.Engine.ready, "engine ready")
 	check(M.moves == 0, "nothing moved without rules")
 end)
@@ -482,9 +483,9 @@ end)
 
 test("the list and the rules page", function()
 	Boot({ setup = Character })
-	env.dOutfitsSheetButton.__scripts.OnClick(env.dOutfitsSheetButton, "LeftButton")
+	M.MouseUp(env.dOutfitsSheetTab, "LeftButton")
 	local frame = ns.Panel.frame
-	check(frame:IsShown(), "the sheet button opens the list")
+	check(frame:IsShown(), "the tab opens the list")
 	local shown = 0
 	for _, row in ipairs(frame.rows) do
 		if row:IsShown() then shown = shown + 1 end
@@ -551,6 +552,88 @@ test("the list and the rules page", function()
 	check(env.dOutfitsDB.style == "blizzard", "look stored")
 	check(env.SettingsPanel:IsShown() and Options.pages.stock and Options.pages.stock.frame:IsVisible(), "the game's options show the page")
 	check(not env.dOutfitsRulesFrame:IsShown(), "the window closed")
+end)
+
+test("the tab joins the row of the character window", function()
+	Boot({ setup = Character })
+	local sheet, row, Panel = env.CharacterFrame, env.CharacterFrameModeTabs, ns.Panel
+	local tab = env.dOutfitsSheetTab
+	local function Anchor()
+		local point, relative, relativePoint, x, y = tab:GetPoint(1)
+		return point, relative, relativePoint, x, y
+	end
+	local point, relative, relativePoint, x, y = Anchor()
+	check(relative == env.CharacterFrameModeTab6 and point == "TOPLEFT" and relativePoint == "BOTTOMLEFT" and x == 0 and y == -2,
+		"after the last tab, with the game's gap")
+	check(tab.Icon:GetTexture() == ns.ICON and tab.__fill == 50 and tab:GetHeight() == 55, "the game's side tab with our icon")
+	check(not tab.flat and not tab.horizontal, "down the side")
+
+	-- A tab the game hides: ours moves up after the row is laid out again.
+	env.CharacterFrameModeTab6:Hide()
+	sheet:UpdateTabLayout()
+	M.Advance(0.1)
+	check(select(2, Anchor()) == env.CharacterFrameModeTab5, "after the last tab shown")
+
+	-- GearSetImprover's tab hung after the row: ours goes after it, and never in a loop.
+	local gsi = M.newWidget("Frame", "CharacterFrameModeTabGSI", row)
+	gsi:SetSize(43, 55)
+	gsi:SetPoint("TOPLEFT", env.CharacterFrameModeTab5, "BOTTOMLEFT", 0, -2)
+	Panel:PlaceTab()
+	check(select(2, Anchor()) == gsi, "after another addon's tab")
+	gsi:ClearAllPoints()
+	gsi:SetPoint("TOPLEFT", tab, "BOTTOMLEFT", 0, -2)
+	Panel:PlaceTab()
+	check(select(2, Anchor()) == env.CharacterFrameModeTab5, "that tab moved after ours: no loop")
+
+	-- The list beside the window keeps clear of the side tabs.
+	sheet:Show()
+	M.Advance(0.1)
+	sheet.__right, tab.__right, gsi.__right = 500, 548, 546
+	M.MouseUp(tab, "LeftButton")
+	local frame = Panel.frame
+	check(frame:IsShown() and Panel.docked, "left click: the list, docked")
+	check(select(4, frame:GetPoint(1)) == 52, "past the side tabs")
+	check(tab:GetChecked() and tab.SelectedTexture:IsShown(), "the tab is selected")
+	check(tab.Icon:GetTexture() == ns.ICON, "our icon stays when the game checks the tab")
+	check(M.sound == 841, "the tab's sound")
+	M.MouseUp(tab, "LeftButton")
+	check(not frame:IsShown() and not tab:GetChecked(), "again: closed")
+	M.MouseUp(tab, "RightButton")
+	check(ns.Options:IsShown(), "right click: the rules")
+	check(not frame:IsShown(), "and the list is left alone")
+	sheet:Hide()
+end)
+
+test("EllesmereUI's bottom row: a flat tab with a label", function()
+	Boot({ setup = Character })
+	local sheet, row, Panel = env.CharacterFrame, env.CharacterFrameModeTabs, ns.Panel
+	local tab = env.dOutfitsSheetTab
+	-- What EllesmereUI does: the row under the window, every tab from the row's corner.
+	row:ClearAllPoints()
+	row:SetPoint("TOPLEFT", sheet, "BOTTOMLEFT", 12, 0)
+	row:SetPoint("TOPRIGHT", sheet, "BOTTOMRIGHT", -12, 0)
+	for i, other in ipairs(row.Tabs) do
+		other:SetSize(80, 30)
+		other:ClearAllPoints()
+		other:SetPoint("TOPLEFT", row, "TOPLEFT", (i - 1) * 81, 0)
+	end
+	row.__scripts.OnSizeChanged(row)
+	M.Advance(0.1)
+	local point, relative, relativePoint, x, y = tab:GetPoint(1)
+	check(tab.horizontal and tab.flat, "across, flat")
+	check(relative == env.CharacterFrameModeTab6 and point == "TOPLEFT" and relativePoint == "TOPRIGHT" and x == 1 and y == 0,
+		"after the last tab, with the row's gap")
+	check(tab:GetHeight() == 30 and not tab.Background:IsShown() and tab.flatBack:IsShown(), "as high as the row, no side-tab art")
+	check(not tab.flatLabel:IsShown() and tab:GetWidth() == 36, "no room past the window: the icon alone")
+	row.__right = 1000
+	Panel:PlaceTab()
+	check(tab.flatLabel:IsShown() and tab.flatLabel:GetText() == "dOutfits" and tab:GetWidth() > 36, "room: icon and label")
+	sheet:Show()
+	sheet.__right, tab.__right = 500, 1000
+	M.MouseUp(tab, "LeftButton")
+	check(Panel.frame:IsShown() and select(4, Panel.frame:GetPoint(1)) == 4, "the list right by the window: the tabs are below it")
+	check(tab.flatLine:IsShown() and not tab.SelectedTexture:IsShown(), "selected: the underline")
+	sheet:Hide()
 end)
 
 test("EllesmereUI: the rules are a section of its panel", function()
@@ -631,6 +714,11 @@ test("Retail client", function()
 	Mount(true)
 	M.Advance(3)
 	check(M.Worn(8) == g.ridingBoots, "works the same")
+	local tab = env.dOutfitsSheetTab
+	local _, relative, relativePoint = tab:GetPoint(1)
+	check(tab and not tab.native and relative == env.CharacterFrame and relativePoint == "TOPRIGHT", "no row of tabs: a tab beside the window")
+	tab.__scripts.OnClick(tab, "LeftButton")
+	check(ns.Panel.frame:IsShown() and tab:GetChecked(), "it opens the list")
 end)
 
 ------------------------------------------------------------------------

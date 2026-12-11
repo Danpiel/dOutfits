@@ -27,6 +27,6 @@ read_globals = {
 	"PickupInventoryItem", "STANDARD_TEXT_FONT", "ScrollBoxConstants", "ScrollUtil", "Settings", "SettingsPanel",
 	"UIParent", "UnitCastingInfo", "UnitChannelInfo", "UnitClass", "UnitFullName", "UnitIsDeadOrGhost",
 	"UnitIsPVP", "UnitOnTaxi", "WOW_PROJECT_CAMELOT", "WOW_PROJECT_ID", "issecretvalue", "tinsert",
-	"CharacterFrame", "CharacterModelScene", "PaperDollFrame", "EllesmereUI",
+	"CharacterFrame", "EllesmereUI", "C_XMLUtil", "PlaySound", "SOUNDKIT", "hooksecurefunc",
 	"NUM_BAG_SLOTS", "NUM_TOTAL_EQUIPPED_BAG_SLOTS", "NUM_BANKBAGSLOTS", "BACKPACK_CONTAINER", "KEYRING_CONTAINER",
 }

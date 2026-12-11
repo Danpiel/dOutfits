@@ -113,7 +113,6 @@ local R = {
 	["Rules"] = "Правила",
 	["Say it in the chat"] = "Писать в чат",
 	["Set"] = "Комплект",
-	["Shift-drag: move this button"] = "Shift + перетаскивание: сдвинуть кнопку",
 	["Show them here"] = "Показывать здесь",
 	["Slots to put back later: %d."] = "Ячеек, которые потом вернутся: %d.",
 	["Slots you changed by hand in the meantime are left alone. Turned off, the set stays on until another rule or you change it."] =
