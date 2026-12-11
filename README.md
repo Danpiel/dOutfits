@@ -1,0 +1,159 @@
+# dOutfits
+
+**English** · [Русский](#русский)
+
+Puts your equipment sets on by itself when something happens in the game, and takes them off again
+afterwards. A travel set on a mount, the fishing set with a fishing pole in your hands, anything you
+make a rule for. Sets you do not need on the road go to the bank and come back with one click.
+
+dOutfits only uses sets. You make them in the game's equipment manager (on the character sheet) or
+with another addon; dOutfits puts them on, takes them off and carries them to the bank.
+
+For **World of Warcraft: Forever** (1.60) and **Retail** (12.x).
+
+## The list of sets
+
+A button in the top right corner of the character sheet opens the list next to the sheet
+(Shift-drag moves the button). Also `/dof` or the addon compartment of the minimap.
+
+- **Click** a set to put it on, **drag** it to an action bar, **right click** for more: put on, to
+  the bank, take from the bank, a new rule for this set.
+- Each set says where it is: worn, in the bags, in the bank, items missing, and whether a rule
+  wears it now.
+- **At a banker** the list opens by itself with **To bank** and **Take** on every set. To bank
+  moves the set's items from the bags into the bank. Worn items stay on, and so do items that the
+  sets you still carry need (a trinket two sets share); Shift-click takes those too.
+
+## Rules
+
+`/dof rules`, right click on the sheet button, or the **Rules** button of the list. A rule is a set
+and its conditions: while **all** of them hold, the set is worn. When they stop holding, what the
+set replaced comes back. Slots you changed yourself in the meantime are left alone.
+
+Conditions (each can be negated with **not**):
+
+| Condition | Holds while |
+|---|---|
+| Mounted | you ride a mount |
+| Flying | you fly |
+| In water | you swim or are under water |
+| On a flight path | you travel by flight master |
+| Fishing pole in hand | a fishing pole is in the main hand |
+| Fishing | from the first cast of Fishing until 90 seconds after the last one, or until you mount |
+| Resting | in a city or an inn |
+| Location type | open world, dungeon, raid, battleground, arena, scenario |
+| Zone | in one of the zones or subzones you list (the **+** button adds the one you are in) |
+| Indoors | inside a building or a cave |
+| Form or stance | a druid form, a stance, ghost wolf... (or any form) |
+| Stealthed | stealth, prowl, shadowmeld |
+| Aura on you | a buff or debuff by name or spell ID |
+| Specialization | one of your specializations (on clients that have them) |
+| Group | alone, in a party, in a raid |
+| PvP flag on | your PvP flag is on |
+| Profession window open | a profession window is open |
+| At home | in your house or on your plot (on clients with housing) |
+
+Combine them: *Mounted* and *not Location type: dungeon* puts the travel set on outside dungeons
+only; *Zone: Stormwind* and *Resting* dresses you up in town.
+
+How rules work together:
+
+- **Priority.** Rules higher in the list win the slots their sets share with the rules below. A set
+  that ignores a slot leaves it to the next rule.
+- **Your choice wins.** A set you put on yourself (the game's equipment manager, the list, a
+  specialization change) becomes the new starting point: the rules that hold at that moment rest
+  until their conditions stop holding.
+- **Combat.** Nothing is changed in combat or while you cast; the change happens right after.
+- **/reload** in the saddle is fine: what the rules replaced is saved and still comes back.
+- A rule whose set changes what its own conditions look at (*not Fishing pole in hand* with a set
+  that holds a fishing pole) would swap gear forever: the rules then rest for 30 seconds and the
+  chat says why.
+- **Put the old items back** can be turned off per rule: the set then stays on.
+
+## Settings
+
+Under the rules: automatic changes on or off (also `/dof on`, `/dof off`), a chat line for every
+change, the list at the banker, and the look.
+
+The look: **EllesmereUI** (the rules are a section of EllesmereUI's settings panel; the default when
+[EllesmereUI](https://www.curseforge.com/wow/addons/ellesmereui) is installed), **Flat** (a window
+of its own in the same style) or **Blizzard** (a page of the game's Options > AddOns). The list of
+sets follows it; with EllesmereUI it takes EllesmereUI's accent color and font.
+
+## Commands
+
+| Command | |
+|---|---|
+| `/dof` | show the list of sets |
+| `/dof rules` | open the rules |
+| `/dof on` · `/dof off` | turn the automatic changes on or off |
+| `/dof equip <set>` | put a set on |
+| `/dof bank <set>` · `/dof unbank <set>` | put a set into the open bank or take it out |
+| `/dof status` | which rules hold now |
+
+---
+
+## Русский
+
+Сам надевает ваши комплекты экипировки, когда в игре что-то происходит, и снимает их потом.
+Дорожный комплект верхом, рыбацкий — с удочкой в руках, и всё, для чего вы заведёте правило.
+Комплекты, ненужные в дороге, одним кликом уходят в банк и возвращаются обратно.
+
+dOutfits работает только с комплектами. Создаёте и наполняете их вы сами в управлении экипировкой
+игры (в окне персонажа) или другим аддоном; dOutfits их надевает, снимает и носит в банк.
+
+Для **World of Warcraft: Forever** (1.60) и **Retail** (12.x).
+
+### Список комплектов
+
+Кнопка в правом верхнем углу окна персонажа открывает список рядом с ним (Shift + перетаскивание
+сдвигает кнопку). Ещё — `/dof` или меню аддонов у миникарты.
+
+- **Клик** по комплекту — надеть, **перетащить** — на панель команд, **правый клик** — ещё:
+  надеть, в банк, из банка, новое правило для комплекта.
+- У каждого комплекта видно, где он: надет, в сумках, в банке, каких вещей нет, и надет ли он
+  сейчас по правилу.
+- **У банкира** список открывается сам, с кнопками **В банк** и **Взять** у каждого комплекта.
+  «В банк» перекладывает вещи комплекта из сумок в банк. Надетые вещи остаются на вас, как и вещи,
+  нужные комплектам, которые вы носите с собой (общий аксессуар); Shift-клик уберёт и их.
+
+### Правила
+
+`/dof rules`, правый клик по кнопке в окне персонажа или кнопка **Правила** в списке. Правило —
+это комплект и условия: пока выполняются **все** условия, комплект надет. Когда перестают —
+возвращается то, что комплект заменил. Ячейки, которые вы тем временем сменили сами, не трогаются.
+
+Условия (любое можно обратить галочкой **не**): верхом, в полёте, в воде, в перелёте, удочка в
+руках, рыбалка (с первого заброса до 90 секунд после последнего или пока не сядете верхом), отдых
+(город или таверна), тип местности (открытый мир, подземелье, рейд, поле боя, арена, сценарий),
+зона (список зон и подзон; кнопка **+** добавляет текущую), в помещении, облик или стойка, в
+незаметности, эффект на вас (по названию или ID), специализация, группа (один, в группе, в рейде),
+режим PvP, открыто окно профессии, дома (дом или участок).
+
+Как правила работают вместе:
+
+- **Приоритет.** Правила выше по списку главнее в ячейках, общих с правилами ниже. Ячейку, которую
+  комплект игнорирует, берёт следующее правило.
+- **Ваш выбор главнее.** Комплект, надетый вами (управлением экипировкой, из списка, сменой
+  специализации), становится новой точкой отсчёта: правила, которые выполняются в этот момент,
+  ждут, пока их условия не перестанут выполняться.
+- **Бой.** В бою и во время произнесения заклинаний ничего не меняется — смена произойдёт сразу
+  после.
+- **/reload** верхом не страшен: заменённое правилами сохраняется и всё равно вернётся.
+- Правило, чей комплект меняет то, на что смотрят его же условия, меняло бы вещи бесконечно: тогда
+  правила отдыхают 30 секунд, а в чате объясняется почему.
+- **Возвращать прежние вещи** можно выключить у каждого правила: тогда комплект остаётся надетым.
+
+### Настройки и команды
+
+Под правилами: автосмена (также `/dof on`, `/dof off`), строка в чате при каждой смене, список у
+банкира и стиль: **EllesmereUI** (раздел в панели настроек EllesmereUI; по умолчанию, если
+EllesmereUI установлен), **Плоский** (своё окно в том же стиле) или **Blizzard** (страница в
+Настройки > Модификации). Список комплектов следует стилю и с EllesmereUI берёт его цвет и шрифт.
+
+Команды: `/dof` — список, `/dof rules` — правила, `/dof on` · `/dof off`, `/dof equip <комплект>`,
+`/dof bank <комплект>` · `/dof unbank <комплект>` (при открытом банке), `/dof status`.
+
+---
+
+By Danpiel. All rights reserved.

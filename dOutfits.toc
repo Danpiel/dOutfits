@@ -1,0 +1,26 @@
+## Interface: 120100, 120105, 16001
+## Title: |cFFFFFFFFd|r|cFF33BBFFOutfits|r
+## Notes: Puts your equipment sets on by itself: a travel set on a mount, the fishing set with a fishing pole, and any rules you make. Sets you do not need on the road go to the bank and back with one click.
+## Notes-ruRU: Сам надевает ваши комплекты экипировки: дорожный верхом, рыбацкий с удочкой и по любым вашим правилам. Ненужные в дороге комплекты одним кликом уходят в банк и обратно.
+## Author: Danpiel
+## Version: 1.0.0
+## Category: Inventory
+## IconTexture: Interface\AddOns\dOutfits\Media\icon
+## SavedVariables: dOutfitsDB
+## OptionalDeps: EllesmereUI
+## AddonCompartmentFunc: dOutfits_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: dOutfits_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: dOutfits_OnAddonCompartmentLeave
+
+Locales.lua
+Core.lua
+Inventory.lua
+Queue.lua
+Conditions.lua
+Engine.lua
+Bank.lua
+Skin.lua
+Panel.lua
+Page.lua
+Options.lua
+Ellesmere.lua
