@@ -9,7 +9,7 @@ make a rule for. Sets you do not need on the road go to the bank and come back w
 dOutfits only uses sets. You make them in the game's equipment manager (on the character sheet) or
 with another addon; dOutfits puts them on, takes them off and carries them to the bank.
 
-For **World of Warcraft: Forever** (1.60) and **Retail** (12.x).
+For **World of Warcraft: Forever** (1.60) and **Retail** (12.x). On [CurseForge](https://www.curseforge.com/wow/addons/doutfits) and [GitHub releases](https://github.com/Danpiel/dOutfits/releases).
 
 ## The list of sets
 

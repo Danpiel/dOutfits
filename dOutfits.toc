@@ -8,6 +8,7 @@
 ## IconTexture: Interface\AddOns\dOutfits\Media\icon
 ## SavedVariables: dOutfitsDB
 ## OptionalDeps: EllesmereUI
+## X-Curse-Project-ID: 1867121
 ## AddonCompartmentFunc: dOutfits_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: dOutfits_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: dOutfits_OnAddonCompartmentLeave
