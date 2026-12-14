@@ -160,4 +160,4 @@ EllesmereUI установлен), **Плоский** (своё окно в то
 
 ---
 
-By Danpiel. All rights reserved.
+By Danpiel. MIT licence, see [LICENSE](LICENSE).
