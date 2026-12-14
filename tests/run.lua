@@ -339,6 +339,32 @@ test("bank: put a set away and take it back", function()
 	check(not ns.Bank:IsBanked("Travel"), "no longer banked")
 end)
 
+test("bank: Put on swaps sets, then the one taken off goes away", function()
+	Boot({ setup = Character })
+	ns.Panel:Toggle()
+	local frame = ns.Panel.frame
+	local rows = {}
+	for _, r in ipairs(frame.rows) do
+		if r.set then rows[r.set.id] = r end
+	end
+	local narrow = frame:GetWidth()
+	check(not rows[g.travel].equip:IsShown(), "away from the banker: no Put on button")
+	M.OpenBank()
+	check(frame:GetWidth() > narrow, "the window grows for the third button")
+	check(rows[g.travel].equip:IsShown() and rows[g.travel].equip:IsEnabled(), "Put on is offered")
+	check(not rows[g.main].equip:IsEnabled(), "not for the set already worn")
+	M.Click(rows[g.travel].equip)
+	M.Advance(3)
+	check(M.usedSet == g.travel and M.Worn(8) == g.ridingBoots and M.Worn(13) == g.carrot, "the travel set is on")
+	check(not rows[g.travel].equip:IsEnabled() and rows[g.main].equip:IsEnabled(), "the buttons follow")
+	M.Click(rows[g.main].deposit)
+	M.Advance(3)
+	check(M.Where(g.boots) == "bank" and M.Where(g.trinket) == "bank", "the old boots and trinket go to the bank")
+	M.CloseBank()
+	check(frame:IsShown() and frame:GetWidth() == narrow, "opened by hand, the list stays and narrows back")
+	check(not rows[g.travel].equip:IsShown(), "no Put on button without the bank")
+end)
+
 test("bank: worn items and items other sets need stay", function()
 	Boot({ setup = Character })
 	M.NewSet("Carrot", { [13] = g.carrot })
@@ -658,6 +684,10 @@ test("saved variables are cleaned", function()
 			{ id = 1, setName = "Travel", conditions = {} } },
 		snapshot = { base = { [8] = { guid = 5 } }, put = {} },
 		banked = { Travel = true, [3] = true },
+		transmog = "yes",
+		outfits = { { setName = "Travel", outfitID = 4, outfitName = "Riding" }, { setName = "Main", outfitID = "x" },
+			"junk", { setID = 2, outfitID = -1 }, { outfitID = 5 }, { setID = 3, outfitID = 0, outfitName = 7 } },
+		outfit = { base = "a", put = 4 },
 	} } } })
 	check(ns.db.style == nil, "unknown look dropped")
 	check(ns.char.enabled == true, "bad flag back to the default")
@@ -667,6 +697,11 @@ test("saved variables are cleaned", function()
 	check(first.id ~= ns.char.rules[2].id, "IDs unique")
 	check(ns.char.snapshot == nil, "broken snapshot dropped")
 	check(ns.char.banked.Travel and ns.char.banked[3] == nil, "banked names")
+	check(ns.char.transmog == true, "transmog flag back to the default")
+	local outfits = ns.char.outfits
+	check(#outfits == 2 and outfits[1].setName == "Travel" and outfits[2].setID == 3 and outfits[2].outfitID == 0
+		and outfits[2].outfitName == nil, "usable set outfits kept")
+	check(ns.char.outfit == nil, "broken outfit state dropped")
 end)
 
 test("slash commands", function()
@@ -694,6 +729,213 @@ test("slash commands", function()
 	check(ns.Panel.frame:IsShown(), "/dof shows the list")
 	Slash("help")
 	check(Said("Commands:"), "help")
+end)
+
+-- The character with two transmog outfits, "City" shown.
+local function Outfits()
+	local c = Character()
+	c.riding = M.NewOutfit("Riding")
+	c.city = M.NewOutfit("City")
+	M.HandOutfit(c.city)
+	return c
+end
+
+test("transmog: the set's outfit goes on with it and the old one comes back", function()
+	Boot({ setup = Outfits })
+	check(ns.char.transmog == true, "on by default")
+	Rule(g.travel, { { type = "mounted" } })
+	ns.Transmog:SetForSet(g.travel, g.riding)
+	M.Advance(1)
+	check(M.outfitCalls == 0, "nothing on foot")
+	Mount(true)
+	M.Advance(3)
+	check(M.W.activeOutfit == g.riding, "the riding outfit is shown")
+	check(M.Worn(8) == g.ridingBoots, "and the travel set is on")
+	check(Said("Transmog: \"Riding\"."), "said in the chat")
+	check(ns.char.outfit and ns.char.outfit.base == g.city and ns.char.outfit.put == g.riding, "the old outfit is remembered")
+	Mount(false)
+	M.Advance(3)
+	check(M.W.activeOutfit == g.city, "dismount: the old outfit is back")
+	check(M.Worn(8) == g.boots, "and the old boots")
+	check(ns.char.outfit == nil, "nothing more to put back")
+	local calls = M.outfitCalls
+	M.Advance(10)
+	check(M.outfitCalls == calls, "and then it rests")
+end)
+
+test("transmog: an outfit the player changes by hand is left alone", function()
+	Boot({ setup = Outfits })
+	local festive = M.NewOutfit("Festive")
+	Rule(g.travel, { { type = "mounted" } })
+	ns.Transmog:SetForSet(g.travel, g.riding)
+	Mount(true)
+	M.Advance(3)
+	M.HandOutfit(festive)
+	M.Advance(3)
+	check(M.W.activeOutfit == festive, "not taken back while the rule holds")
+	Mount(false)
+	M.Advance(3)
+	check(M.W.activeOutfit == festive, "and not on dismount either")
+	check(ns.char.outfit == nil, "forgotten")
+end)
+
+test("transmog: restore off, the gear itself, the higher rule", function()
+	Boot({ setup = Outfits })
+	local hat = M.NewSet("Hat", { [1] = g.hat })
+	Rule(g.travel, { { type = "mounted" } })
+	local swim = Rule(hat, { { type = "swimming" } }, { restore = false })
+	ns.Transmog:SetForSet(g.travel, g.riding)
+	ns.Transmog:SetForSet(hat, ns.Transmog.GEAR)
+	Mount(true)
+	M.Advance(3)
+	check(M.W.activeOutfit == g.riding, "riding")
+	M.state.swimming = true
+	M.Fire("MIRROR_TIMER_START")
+	M.Advance(3)
+	check(M.W.activeOutfit == g.riding, "the swim rule is lower: its outfit waits")
+	ns.Options:MoveRule(swim, -1)
+	M.Advance(3)
+	check(M.W.activeOutfit == 0 and Said("Transmog: your own gear."), "moved up: the gear itself")
+	Mount(false)
+	M.state.swimming = false
+	M.Fire("MIRROR_TIMER_STOP")
+	M.Advance(3)
+	check(M.W.activeOutfit == 0, "the swim rule does not put things back: no outfit stays")
+end)
+
+test("transmog: a set put on from the list brings its outfit", function()
+	Boot({ setup = Outfits })
+	ns.Transmog:SetForSet(g.main, g.riding)
+	ns.Panel:Toggle()
+	M.Click(ns.Panel.frame.rows[1])
+	M.Advance(3)
+	check(M.usedSet == g.main and M.W.activeOutfit == g.riding, "set and outfit")
+	ns.char.transmog = false
+	M.HandOutfit(g.city)
+	ns.Engine:EquipSet(g.main)
+	M.Advance(3)
+	check(M.W.activeOutfit == g.city, "the setting off: the outfit stays")
+end)
+
+test("transmog: on cooldown or in combat it waits, then comes", function()
+	Boot({ setup = Outfits })
+	Rule(g.travel, { { type = "mounted" } })
+	ns.Transmog:SetForSet(g.travel, g.riding)
+	M.outfitReady = M.now + 3
+	Mount(true)
+	M.Advance(1)
+	check(M.W.activeOutfit == g.city, "on cooldown: not yet")
+	M.Advance(5)
+	check(M.W.activeOutfit == g.riding, "tried again")
+	Mount(false)
+	M.Advance(3)
+	check(M.W.activeOutfit == g.city, "back")
+	M.state.combat = true
+	Mount(true)
+	M.Advance(3)
+	check(M.W.activeOutfit == g.city and M.outfitCallsInCombat == 0, "nothing asked in combat")
+	M.state.combat = false
+	M.Fire("PLAYER_REGEN_ENABLED")
+	M.Advance(3)
+	check(M.W.activeOutfit == g.riding, "after combat")
+	Mount(false)
+	M.Advance(3)
+	check(M.W.activeOutfit == g.city, "back again")
+	M.outfitReady = M.now + 2
+	Mount(true)
+	M.Advance(0.6)
+	M.state.combat = true
+	M.Advance(6)
+	check(M.W.activeOutfit == g.city and M.outfitCallsInCombat == 0, "a change waiting on the cooldown is not asked in combat")
+	M.state.combat = false
+	M.Fire("PLAYER_REGEN_ENABLED")
+	M.Advance(3)
+	check(M.W.activeOutfit == g.riding, "it comes after combat")
+	M.outfitReady = M.now + 1000
+	Mount(false)
+	M.Advance(15)
+	check(Said("The transmog did not change to \"City\"."), "gives up after a few tries and says so")
+	check(M.W.activeOutfit == g.riding, "the outfit stays")
+end)
+
+test("transmog: the game refuses it to addons", function()
+	Boot({ setup = Outfits })
+	Rule(g.travel, { { type = "mounted" } })
+	ns.Transmog:SetForSet(g.travel, g.riding)
+	M.state.outfitBlocked = true
+	Mount(true)
+	M.Advance(3)
+	check(ns.Transmog.blocked and Said("does not let addons change the transmog"), "noticed and said")
+	check(M.Worn(8) == g.ridingBoots, "the set still goes on")
+	local calls = M.outfitCalls
+	Mount(false)
+	M.Advance(3)
+	Mount(true)
+	M.Advance(10)
+	check(M.outfitCalls == calls, "not asked again")
+	ns.Options:Open()
+	local page = ns.Options.pages.flat
+	page.outfitDropdown:GenerateMenu()
+	local items = page.outfitDropdown.__lastMenu.items
+	check(items[2] and not items[2].enabled and items[2].text:find("does not let addons", 1, true), "the menu says why")
+	check(not page.transmogCheck:IsEnabled(), "the setting is greyed out")
+end)
+
+test("transmog: chosen on the rules page", function()
+	Boot({ setup = Outfits })
+	M.NewOutfit("Trial", { event = true })
+	local rule = Rule(g.travel, { { type = "mounted" } })
+	Mount(true)
+	M.Advance(3)
+	check(M.W.activeOutfit == g.city and M.outfitCalls == 0, "no outfit chosen: the transmog is left alone")
+	ns.Options:Open()
+	ns.Options:Select(rule)
+	local page = ns.Options.pages.flat
+	local dropdown = page.outfitDropdown
+	check(dropdown:IsShown() and dropdown:IsEnabled(), "the transmog menu of the rule")
+	dropdown:GenerateMenu()
+	local texts = {}
+	for _, e in ipairs(dropdown.__lastMenu.items) do texts[#texts + 1] = e.text end
+	check(table.concat(texts, "|") == "no change|your own gear (no transmog)|Riding|City", "the outfits, without Trial of Style")
+	check(dropdown.__lastMenu.items[1].selected, "no change chosen")
+	M.Choose(dropdown.__lastMenu, "Riding")
+	check(ns.Transmog:Choice(g.travel) == g.riding and ns.char.outfits[1].setName == "Travel", "stored for the set")
+	M.Advance(3)
+	check(M.W.activeOutfit == g.riding, "the rule holds: it goes on at once")
+	local other = Rule(g.travel, { { type = "swimming" } })
+	ns.Options:Select(other)
+	dropdown:GenerateMenu()
+	local riding
+	for _, e in ipairs(dropdown.__lastMenu.items) do
+		if e.text == "Riding" then riding = e end
+	end
+	check(riding and riding.selected, "another rule with the set shows the same outfit")
+	M.Click(page.transmogCheck)
+	check(ns.char.transmog == false and ns.char.outfit == nil, "the setting off")
+	check(page.outfitNote:GetText():find("off in the settings below", 1, true), "the rule says it is off")
+	M.Click(page.transmogCheck)
+	check(ns.char.transmog == true, "on again")
+	dropdown:GenerateMenu()
+	M.Choose(dropdown.__lastMenu, "no change")
+	check(#ns.char.outfits == 0 and ns.Transmog:ForSet(g.travel) == nil, "no change: the choice is removed")
+	ns.char.rules[1].setID, ns.char.rules[1].setName = nil, nil
+	ns.char.rules[2].setID, ns.char.rules[2].setName = nil, nil
+	ns.Options:Select(other)
+	check(not dropdown:IsEnabled(), "a rule without a set has no transmog to choose")
+end)
+
+test("transmog: outfits renamed or made again are still found", function()
+	Boot({ setup = Outfits })
+	ns.Transmog:SetForSet(g.travel, g.riding)
+	M.W.outfits[1].name = "Riding Gear"
+	check(ns.Transmog:ForSet(g.travel) == g.riding and ns.char.outfits[1].outfitName == "Riding Gear", "renamed: same ID")
+	table.remove(M.W.outfits, 1)
+	local again = M.NewOutfit("Riding Gear")
+	check(ns.Transmog:ForSet(g.travel) == again, "deleted and made again: found by name")
+	table.remove(M.W.outfits, 2)
+	check(ns.Transmog:ForSet(g.travel) == nil, "gone: the set leaves the transmog alone")
+	M.state.transmog = false
+	check(not ns.Transmog:IsAvailable(), "transmog off in the game")
 end)
 
 test("ruRU", function()

@@ -22,9 +22,10 @@ game's side tab on WoW Forever, a flat tab when EllesmereUI lays the tabs along 
   the bank, take from the bank, a new rule for this set.
 - Each set says where it is: worn, in the bags, in the bank, items missing, and whether a rule
   wears it now.
-- **At a banker** the list opens by itself with **To bank** and **Take** on every set. To bank
-  moves the set's items from the bags into the bank. Worn items stay on, and so do items that the
-  sets you still carry need (a trinket two sets share); Shift-click takes those too.
+- **At a banker** the list opens by itself with **Put on**, **To bank** and **Take** on every set,
+  so you can swap sets and put the one you took off away. To bank moves the set's items from the
+  bags into the bank. Worn items stay on, and so do items that the sets you still carry need (a
+  trinket two sets share); Shift-click takes those too.
 
 ## Rules
 
@@ -72,10 +73,25 @@ How rules work together:
   chat says why.
 - **Put the old items back** can be turned off per rule: the set then stays on.
 
+## Transmog
+
+A set can bring a transmog outfit along: pick it under **Transmog** in the rule, below the set.
+The choices are the outfits you made at the transmogrifier and *your own gear (no transmog)*. The
+outfit belongs to the set, so every rule with that set shares it, and it also goes on when you put
+the set on from the list or with the game's equipment manager.
+
+- When the rule stops holding, the outfit you wore before comes back (unless the rule does not put
+  the old items back). An outfit you change yourself in the meantime is left alone.
+- Two rules with outfits: the higher one wins.
+- The game changes outfits like a spell with a short cooldown and not in combat: the change comes
+  as soon as it can.
+- Needs the game's transmog outfits: WoW Forever 1.60 and Retail 12.x. **Transmog with sets** under
+  the rules turns it all off.
+
 ## Settings
 
 Under the rules: automatic changes on or off (also `/dof on`, `/dof off`), a chat line for every
-change, the list at the banker, and the look.
+change, the list at the banker, transmog with sets, and the look.
 
 The look: **EllesmereUI** (the rules are a section of EllesmereUI's settings panel; the default when
 [EllesmereUI](https://www.curseforge.com/wow/addons/ellesmereui) is installed), **Flat** (a window
@@ -117,9 +133,10 @@ dOutfits работает только с комплектами. Создаёт
   надеть, в банк, из банка, новое правило для комплекта.
 - У каждого комплекта видно, где он: надет, в сумках, в банке, каких вещей нет, и надет ли он
   сейчас по правилу.
-- **У банкира** список открывается сам, с кнопками **В банк** и **Взять** у каждого комплекта.
-  «В банк» перекладывает вещи комплекта из сумок в банк. Надетые вещи остаются на вас, как и вещи,
-  нужные комплектам, которые вы носите с собой (общий аксессуар); Shift-клик уберёт и их.
+- **У банкира** список открывается сам, с кнопками **Надеть**, **В банк** и **Взять** у каждого
+  комплекта: можно сменить комплект и сразу убрать снятый. «В банк» перекладывает вещи комплекта
+  из сумок в банк. Надетые вещи остаются на вас, как и вещи, нужные комплектам, которые вы носите
+  с собой (общий аксессуар); Shift-клик уберёт и их.
 
 ### Правила
 
@@ -148,10 +165,25 @@ dOutfits работает только с комплектами. Создаёт
   правила отдыхают 30 секунд, а в чате объясняется почему.
 - **Возвращать прежние вещи** можно выключить у каждого правила: тогда комплект остаётся надетым.
 
+### Трансмог
+
+Комплект может надевать и наряд трансмогрификации: выберите его в строке **Трансмог** правила, под
+комплектом. На выбор — наряды, созданные у трансмогрификатора, и *свои вещи (без трансмога)*. Наряд
+принадлежит комплекту, поэтому он общий для всех правил с этим комплектом и надевается, даже если
+вы надели комплект из списка или менеджером экипировки игры.
+
+- Когда правило перестаёт выполняться, возвращается прежний наряд (если правило возвращает прежние
+  вещи). Наряд, который вы тем временем сменили сами, не трогается.
+- Если у двух правил есть наряды, главнее то, что выше.
+- Игра меняет наряд как заклинание с коротким откатом и не в бою: смена произойдёт, как только
+  станет возможна.
+- Нужны наряды трансмогрификации игры: WoW Forever 1.60 и Retail 12.x. Флажок **Трансмог с
+  комплектами** под правилами выключает всё это.
+
 ### Настройки и команды
 
 Под правилами: автосмена (также `/dof on`, `/dof off`), строка в чате при каждой смене, список у
-банкира и стиль: **EllesmereUI** (раздел в панели настроек EllesmereUI; по умолчанию, если
+банкира, трансмог с комплектами и стиль: **EllesmereUI** (раздел в панели настроек EllesmereUI; по умолчанию, если
 EllesmereUI установлен), **Плоский** (своё окно в том же стиле) или **Blizzard** (страница в
 Настройки > Модификации). Список комплектов следует стилю и с EllesmereUI берёт его цвет и шрифт.
 

@@ -1,7 +1,7 @@
 -- The list of sets: a tab on the character window opens it beside the window, and it opens by
 -- itself at the banker. Click a set to put it on, drag it to an action bar, right click for more;
--- at the banker every set has "To bank" and "Take". The list follows the look of the settings:
--- flat (EllesmereUI's colors and font when it is installed) or the game's own.
+-- at the banker every set has "Put on", "To bank" and "Take". The list follows the look of the
+-- settings: flat (EllesmereUI's colors and font when it is installed) or the game's own.
 
 local _, ns = ...
 local L = ns.L
@@ -831,6 +831,11 @@ function Panel:Row(index)
 	end)
 	row.deposit:SetPoint("RIGHT", row.take, "LEFT", -4, 0)
 	Tooltip(row.deposit, L["Put into the bank"], L["Moves the set's items from your bags into the bank. Worn items stay on, and so do items that sets you carry need; Shift-click to bank those too."])
+	row.equip = Button(row, L["Put on"], BANK_BUTTON, function()
+		Engine:EquipSet(row.set and row.set.id)
+	end)
+	row.equip:SetPoint("RIGHT", row.deposit, "LEFT", -4, 0)
+	Tooltip(row.equip, L["Put on"], L["Puts the set on; then the set you took off can go into the bank."])
 
 	row.name = Text(row, 12)
 	row.name:SetPoint("TOPLEFT", ROW + 2, -5)
@@ -873,6 +878,9 @@ function Panel:Refresh()
 	frame.auto:SetChecked(ns.char.enabled)
 	local sets = Inventory.Sets()
 	local bank = Inventory.bankOpen
+	-- At the banker the rows carry three buttons: the window grows by one so the names keep room.
+	frame:SetWidth(bank and WIDTH + BANK_BUTTON + 4 or WIDTH)
+	local right = bank and -(3 * BANK_BUTTON + 14) or -4
 	local r, g, b = Accent()
 	for index, set in ipairs(sets) do
 		local row = self:Row(index)
@@ -882,11 +890,12 @@ function Panel:Refresh()
 		local status, counts = StatusText(set)
 		row.sub:SetText(status)
 		row.mark:SetColorTexture(r, g, b, set.equipped and 0.9 or 0)
+		row.equip:SetShown(bank)
 		row.deposit:SetShown(bank)
 		row.take:SetShown(bank)
+		row.equip:SetEnabled(not set.equipped)
 		row.deposit:SetEnabled(counts.bag > 0)
 		row.take:SetEnabled(counts.bank > 0)
-		local right = bank and -(2 * BANK_BUTTON + 10) or -4
 		row.name:SetPoint("RIGHT", row, "RIGHT", right, 0)
 		row.sub:SetPoint("RIGHT", row, "RIGHT", right, 0)
 		row:Show()
@@ -897,7 +906,7 @@ function Panel:Refresh()
 	end
 	frame.empty:SetShown(#sets == 0)
 	if bank then
-		frame.hint:SetText(L["At the banker: \"To bank\" puts a set away, \"Take\" brings it back. Shift-click \"To bank\" for items other sets share."])
+		frame.hint:SetText(L["At the banker: \"Put on\" swaps sets, \"To bank\" puts a set away, \"Take\" brings it back. Shift-click \"To bank\" for items other sets share."])
 	else
 		frame.hint:SetText(L["Click a set to put it on, right click for more. At a banker the list can put sets into the bank."])
 	end

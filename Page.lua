@@ -1,6 +1,6 @@
 -- The rules page: the rules on the left, top to bottom by priority, and the selected one on the
--- right: its set, its conditions, whether it puts the old items back. Under them the settings of
--- the addon. Options.lua shows the page in the game's options, in a window of its own or inside
+-- right: its set and the set's transmog outfit, its conditions, whether it puts the old items
+-- back. Under them the settings of the addon. Options.lua shows the page in the game's options, in a window of its own or inside
 -- EllesmereUI. It is built from stock Blizzard templates; for the flat look Skin.lua restyles
 -- every widget.
 
@@ -14,16 +14,18 @@ ns.Page = Page
 local Conditions = ns.Conditions
 local Engine = ns.Engine
 local Inventory = ns.Inventory
+local Transmog = ns.Transmog
 local Skin = ns.Skin
 local Guard = ns.Guard
 
-Page.WIDTH, Page.HEIGHT = 660, 500
+Page.WIDTH, Page.HEIGHT = 660, 532
 
 local TOP = 40 -- the help text above the list and the editor
-local LIST_WIDTH, LIST_HEIGHT, ROW_HEIGHT = 200, 300, 40
+local LIST_WIDTH, LIST_HEIGHT, ROW_HEIGHT = 200, 332, 40
 local EDITOR_X = LIST_WIDTH + 36
 local EDITOR_WIDTH = Page.WIDTH - EDITOR_X
 local MAX_CONDITIONS = 6
+local CONDITIONS_Y = -102 -- the first condition row, under the set and its transmog
 local CONDITION_HEIGHT = 30
 local TYPE_WIDTH, VALUE_WIDTH = 168, 140
 local GREY, YELLOW = "|cFF999999", "|cFFFFCC33"
@@ -364,7 +366,7 @@ end
 function Page:BuildConditionRow(editor, index)
 	local row = CreateFrame("Frame", nil, editor)
 	row:SetSize(EDITOR_WIDTH, CONDITION_HEIGHT)
-	row:SetPoint("TOPLEFT", 0, -70 - (index - 1) * CONDITION_HEIGHT)
+	row:SetPoint("TOPLEFT", 0, CONDITIONS_Y - (index - 1) * CONDITION_HEIGHT)
 	row.index = index
 
 	local function Condition()
@@ -551,8 +553,34 @@ function Page:BuildEditor(panel)
 	self.enabledCheck:SetPoint("LEFT", self.setDropdown, "RIGHT", 12, 0)
 	AddTooltip(self.enabledCheck, L["Rule on"], L["A rule turned off does nothing, but stays in the list."])
 
+	-- The transmog outfit belongs to the set: every rule with the set shows the same choice.
+	local outfitLabel = self:Label(editor, L["Transmog"])
+	outfitLabel:SetPoint("TOPLEFT", 0, -38)
+	local function RuleSet()
+		local rule = Selected()
+		return rule and Engine:RuleSetID(rule)
+	end
+	self.outfitDropdown = self:Dropdown(editor, 220, function()
+		return Transmog:MenuEntries()
+	end, function()
+		local setID = RuleSet()
+		return setID and Transmog:Choice(setID)
+	end, function(outfitID)
+		local setID = RuleSet()
+		if setID then
+			Transmog:SetForSet(setID, outfitID)
+			Changed()
+		end
+	end)
+	self.outfitDropdown:SetPoint("LEFT", outfitLabel, "LEFT", 64, 0)
+	AddTooltip(self.outfitDropdown, L["The set's transmog"], L["TRANSMOG_HELP"])
+	self.outfitNote = self:Small(editor, "")
+	self.outfitNote:SetPoint("LEFT", self.outfitDropdown, "RIGHT", 10, 0)
+	self.outfitNote:SetPoint("RIGHT", editor, "RIGHT", 0, 0)
+	self.outfitNote:SetWordWrap(false)
+
 	local conditionsLabel = self:Label(editor, L["Conditions (all of them must hold):"])
-	conditionsLabel:SetPoint("TOPLEFT", 0, -44)
+	conditionsLabel:SetPoint("TOPLEFT", 0, CONDITIONS_Y + 26)
 
 	self.conditionRows = {}
 	for index = 1, MAX_CONDITIONS do
@@ -627,6 +655,18 @@ function Page:BuildSettings(panel)
 		ns.Panel:Toggle()
 	end)
 	self.listButton:SetPoint("LEFT", self.styleDropdown, "RIGHT", 16, 0)
+
+	self.transmogCheck = self:Check(panel, L["Transmog with sets"], function(checked)
+		ns.char.transmog = checked
+		if not checked then
+			ns.char.outfit = nil
+			Transmog:Cancel()
+		end
+		Changed()
+	end)
+	self.transmogCheck:SetPoint("LEFT", styleLabel, "LEFT", 436, 0)
+	AddTooltip(self.transmogCheck, L["Transmog with sets"],
+		L["A set puts on the transmog outfit chosen for it in a rule (Transmog), whether a rule, the list or the game's equipment manager puts it on. Outfits are made at the transmogrifier."])
 end
 
 ------------------------------------------------------------------------
@@ -654,6 +694,8 @@ function Page:Refresh()
 	self.autoCheck:SetChecked(ns.char.enabled)
 	self.announceCheck:SetChecked(ns.char.announce)
 	self.bankCheck:SetChecked(ns.char.bankList)
+	self.transmogCheck:SetChecked(ns.char.transmog)
+	self.transmogCheck:SetEnabled(Transmog:IsAvailable())
 	self.styleDropdown:GenerateMenu()
 
 	self.editor:SetShown(selected ~= nil)
@@ -665,6 +707,14 @@ end
 function Page:RefreshEditor(rule)
 	self.setDropdown:GenerateMenu()
 	self.enabledCheck:SetChecked(rule.enabled)
+	local hasSet = Engine:RuleSetID(rule) ~= nil
+	self.outfitDropdown:SetEnabled(hasSet)
+	self.outfitDropdown:GenerateMenu()
+	local note = ""
+	if hasSet and not ns.char.transmog and Transmog:Choice(Engine:RuleSetID(rule)) ~= Transmog.KEEP then
+		note = L["off in the settings below"]
+	end
+	self.outfitNote:SetText(GREY .. note .. "|r")
 	local count = #rule.conditions
 	for index, row in ipairs(self.conditionRows) do
 		local condition = rule.conditions[index]
@@ -673,7 +723,7 @@ function Page:RefreshEditor(rule)
 			row:Refresh(condition)
 		end
 	end
-	local bottom = -70 - count * CONDITION_HEIGHT - 6
+	local bottom = CONDITIONS_Y - count * CONDITION_HEIGHT - 6
 	self.addCondition:ClearAllPoints()
 	self.addCondition:SetPoint("TOPLEFT", 0, bottom)
 	self.addCondition:SetEnabled(count < MAX_CONDITIONS)

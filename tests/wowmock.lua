@@ -32,6 +32,8 @@ function M.Reset(options)
 		forms = {}, form = 0, stealth = false, auras = {}, spec = 1, numSpecs = 1, group = "solo",
 		pvp = false, casting = nil, channel = nil, dead = false, combat = false, shift = false,
 		classID = 1,
+		transmog = true, -- C_TransmogOutfitInfo.IsTransmogEnabled
+		outfitBlocked = false, -- the game refuses outfit changes to addons (ADDON_ACTION_BLOCKED)
 	}
 	M.W = {
 		items = {}, -- guid -> item
@@ -42,7 +44,14 @@ function M.Reset(options)
 		sets = {}, -- id -> { id, name, icon, slots = { slot -> guid or "empty" }, ignored = { slot -> true } }
 		bankOpen = false,
 		bankTabs = { 6, 7 },
+		outfits = {}, -- { id, name, index }, in the game's order
+		activeOutfit = 0, -- 0: no outfit, the gear itself
 	}
+	M.nextOutfitID = 3 -- outfit IDs are not the player-facing indexes
+	M.outfitCooldown = 1.5 -- the change is a spell with a cooldown
+	M.outfitReady = 0
+	M.outfitCalls = 0
+	M.outfitCallsInCombat = 0
 	M.nextGUID = 1
 	M.nextSetID = 0
 	M.moves = 0
@@ -726,6 +735,7 @@ function M.Install(env)
 		BagIndex = { Backpack = 0, CharacterBankTab_1 = 6, CharacterBankTab_2 = 7 },
 		ItemClass = { Weapon = 2, Armor = 4 },
 		ItemWeaponSubclass = { Fishingpole = 20 },
+		TransmogSituationTrigger = { None = 0, Manual = 1, EquipmentSet = 6 },
 	}
 	env.BACKPACK_CONTAINER = 0
 	env.NUM_BAG_SLOTS = 4
@@ -909,7 +919,84 @@ function M.Install(env)
 		end,
 		PickupEquipmentSet = function(id) M.pickedSet = id end,
 	}
+
+	-- Transmog outfits, as on Forever 1.60 and Retail 12.x. A change is a spell: the server shows
+	-- the outfit a moment later, it has a cooldown (a change asked for on cooldown does nothing), and
+	-- it does not happen in combat.
+	local function findOutfit(id)
+		for _, o in ipairs(W.outfits) do
+			if o.id == id then return o end
+		end
+	end
+	local function outfitInfo(o)
+		return {
+			outfitID = o.id, name = o.name, icon = 1000 + o.id, situationCategories = {},
+			isEventOutfit = o.event or false, isDisabled = o.disabled or false, playerFacingOutfitIndex = o.index,
+		}
+	end
+	local function showOutfit(id, fn)
+		M.outfitCalls = M.outfitCalls + 1
+		if S.outfitBlocked then
+			M.Fire("ADDON_ACTION_BLOCKED", "dOutfits", fn .. "()")
+			return
+		end
+		if S.combat then
+			M.outfitCallsInCombat = M.outfitCallsInCombat + 1
+			return
+		end
+		if M.now < M.outfitReady then return end
+		M.outfitReady = M.now + M.outfitCooldown
+		later(M.latency, function()
+			W.activeOutfit = id
+			M.Fire("TRANSMOG_DISPLAYED_OUTFIT_CHANGED")
+		end)
+	end
+	env.C_TransmogOutfitInfo = {
+		IsTransmogEnabled = function() return S.transmog end,
+		GetOutfitsInfo = function()
+			local list = {}
+			for _, o in ipairs(W.outfits) do list[#list + 1] = outfitInfo(o) end
+			return list
+		end,
+		GetOutfitInfo = function(id)
+			local o = findOutfit(id)
+			return o and outfitInfo(o) or nil
+		end,
+		GetOutfitInfoByName = function(name)
+			for _, o in ipairs(W.outfits) do
+				if o.name:lower() == name:lower() then return outfitInfo(o) end
+			end
+		end,
+		GetActiveOutfitID = function() return W.activeOutfit end,
+		ChangeDisplayedOutfit = function(id, trigger, toggleLock, allowRemoveOutfit)
+			assert(type(id) == "number" and type(trigger) == "number", "ChangeDisplayedOutfit: bad arguments")
+			assert(type(toggleLock) == "boolean" and type(allowRemoveOutfit) == "boolean", "ChangeDisplayedOutfit: bad flags")
+			if not findOutfit(id) then return end
+			if allowRemoveOutfit and W.activeOutfit == id then id = 0 end
+			showOutfit(id, "C_TransmogOutfitInfo.ChangeDisplayedOutfit")
+		end,
+		ClearDisplayedOutfit = function(trigger, toggleLock)
+			assert(type(trigger) == "number" and type(toggleLock) == "boolean", "ClearDisplayedOutfit: bad arguments")
+			showOutfit(0, "C_TransmogOutfitInfo.ClearDisplayedOutfit")
+		end,
+	}
 	return env
+end
+
+-- An outfit made at the transmogrifier; returns its ID.
+function M.NewOutfit(name, options)
+	local W = M.W
+	local id = M.nextOutfitID
+	M.nextOutfitID = M.nextOutfitID + 1
+	local o = { id = id, name = name, index = #W.outfits + 1 }
+	for key, value in pairs(options or {}) do o[key] = value end
+	table.insert(W.outfits, o)
+	return id
+end
+
+-- The player changes the outfit through the game (spellbook, /outfit).
+function M.HandOutfit(id)
+	M.W.activeOutfit = id
 end
 
 -- The banker: the bank tabs can be read and used while it is open.

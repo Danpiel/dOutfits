@@ -18,6 +18,7 @@ Core.lua
 Inventory.lua
 Queue.lua
 Conditions.lua
+Transmog.lua
 Engine.lua
 Bank.lua
 Skin.lua

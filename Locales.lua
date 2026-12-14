@@ -12,6 +12,9 @@ ns.L = L
 L.RULES_HELP = "A rule puts an equipment set on while all of its conditions hold and puts back what it replaced when they stop. "
 	.. "Rules higher in the list win the slots they share. A set you put on yourself wins until the conditions change."
 
+L.TRANSMOG_HELP = "The transmog outfit that goes on with this set, whether a rule, the list of sets or the game's equipment manager puts the set on. "
+	.. "It belongs to the set: every rule with this set shares it. When the rule stops holding, the outfit worn before comes back. Outfits are made at the transmogrifier."
+
 if GetLocale() ~= "ruRU" then
 	return
 end
@@ -19,6 +22,8 @@ end
 local R = {
 	RULES_HELP = "Правило надевает комплект, пока выполняются все его условия, и возвращает прежние вещи, когда они перестают выполняться. "
 		.. "Правила выше по списку главнее в общих ячейках. Комплект, надетый вами вручную, главнее, пока условия не изменятся.",
+	TRANSMOG_HELP = "Наряд трансмогрификации, который надевается вместе с этим комплектом, кто бы комплект ни надел: правило, список комплектов или менеджер экипировки игры. "
+		.. "Наряд принадлежит комплекту и общий для всех правил с ним. Когда правило перестаёт выполняться, возвращается прежний наряд. Наряды создаются у трансмогрификатора.",
 	["\"%s\""] = "«%s»",
 	["%d item(s) not changed: %s."] = "Не удалось сменить предметов: %d — %s.",
 	["%d item(s) not moved: %s."] = "Не удалось переложить предметов: %d — %s.",
@@ -39,12 +44,14 @@ local R = {
 	["A line in the chat for every change the rules make, and for items that could not be changed."] =
 		"Строка в чате при каждой смене по правилу и о предметах, которые сменить не удалось.",
 	["A rule turned off does nothing, but stays in the list."] = "Выключенное правило ничего не делает, но остаётся в списке.",
+	["A set puts on the transmog outfit chosen for it in a rule (Transmog), whether a rule, the list or the game's equipment manager puts it on. Outfits are made at the transmogrifier."] =
+		"Комплект надевает наряд трансмогрификации, выбранный для него в правиле (Трансмог), кто бы комплект ни надел: правило, список или менеджер экипировки игры. Наряды создаются у трансмогрификатора.",
 	["Add a condition"] = "Добавить условие",
 	["Add a condition: a rule without conditions never holds."] = "Добавьте условие: правило без условий не срабатывает никогда.",
 	["Add the zone you are in"] = "Добавить зону, где вы сейчас",
 	["At home (house or plot)"] = "Дома (дом или участок)",
-	["At the banker: \"To bank\" puts a set away, \"Take\" brings it back. Shift-click \"To bank\" for items other sets share."] =
-		"У банкира: «В банк» убирает комплект, «Взять» достаёт его обратно. Shift-клик по «В банк» уберёт и вещи, общие с другими комплектами.",
+	["At the banker: \"Put on\" swaps sets, \"To bank\" puts a set away, \"Take\" brings it back. Shift-click \"To bank\" for items other sets share."] =
+		"У банкира: «Надеть» меняет комплект, «В банк» убирает его, «Взять» достаёт обратно. Shift-клик по «В банк» уберёт и вещи, общие с другими комплектами.",
 	["Aura on you"] = "Эффект на вас",
 	["Auto"] = "Авто",
 	["Automatic changes are off."] = "Автосмена выключена.",
@@ -97,6 +104,7 @@ local R = {
 	["Profession window open"] = "Открыто окно профессии",
 	["Put into the bank"] = "Убрать в банк",
 	["Put on"] = "Надеть",
+	["Puts the set on; then the set you took off can go into the bank."] = "Надевает комплект: снятый после этого можно убрать в банк.",
 	["Put the old items back when the conditions stop holding"] = "Возвращать прежние вещи, когда условия перестают выполняться",
 	["Put the old items back"] = "Возвращать прежние вещи",
 	["PvP flag on"] = "Включён режим PvP",
@@ -126,6 +134,8 @@ local R = {
 	["That set is gone."] = "Этого комплекта больше нет.",
 	["The addon was updated while the game was running. Restart the game to finish: /reload does not load new files."] =
 		"Аддон обновился, пока игра была запущена. Перезапустите игру: /reload не загружает новые файлы.",
+	["The game does not let addons change the transmog outfit, so sets leave it alone until the next /reload."] =
+		"Игра не даёт аддонам менять наряд трансмогрификации, поэтому до следующего /reload комплекты его не трогают.",
 	["The list at the banker"] = "Список у банкира",
 	["The list of sets opens by itself when you talk to a banker, to put sets away or take them."] =
 		"Список комплектов сам открывается у банкира, чтобы убрать комплекты в банк или забрать их.",
@@ -136,7 +146,12 @@ local R = {
 	["The rules keep changing the gear back and forth, so they rest for 30 seconds. Look for a rule whose set changes what its own conditions look at (a fishing pole, a form)."] =
 		"Правила меняют экипировку туда-сюда, поэтому они отдыхают 30 секунд. Поищите правило, чей комплект меняет то, на что смотрят его же условия (удочку, облик).",
 	["The set goes on after combat."] = "Комплект наденется после боя.",
+	["The set's transmog"] = "Трансмог комплекта",
+	["The transmog did not change to %s."] = "Трансмог не сменился на %s.",
 	["To bank"] = "В банк",
+	["Transmog"] = "Трансмог",
+	["Transmog with sets"] = "Трансмог с комплектами",
+	["Transmog: %s."] = "Трансмог: %s.",
 	["When to put which set on by itself."] = "Когда какой комплект надевать самому.",
 	["Worn %d, in the bags %d, in the bank %d, missing %d."] = "Надето %d, в сумках %d, в банке %d, нет %d.",
 	["Zone or subzone names, separated by commas."] = "Названия зон или подзон через запятую.",
@@ -162,9 +177,12 @@ local R = {
 	["it is worn"] = "надет",
 	["its set is gone"] = "его комплекта больше нет",
 	["missing: %d"] = "нет: %d",
+	["no change"] = "не менять",
 	["no conditions yet"] = "условий пока нет",
 	["no equipment sets"] = "нет комплектов",
+	["no outfits yet: make them at the transmogrifier"] = "нарядов нет: создайте их у трансмогрификатора",
 	["not"] = "не",
+	["off in the settings below"] = "выключено в настройках ниже",
 	["on by a rule"] = "надет по правилу",
 	["open the rules"] = "открыть правила",
 	["open world"] = "открытый мир",
@@ -183,12 +201,16 @@ local R = {
 	["the bank is full"] = "банк полон",
 	["the game did not finish in time"] = "игра не успела",
 	["the game did not move it"] = "игра его не переложила",
+	["the game does not let addons change it"] = "игра не даёт аддонам его менять",
 	["the item is not in the bags"] = "предмета нет в сумках",
+	["transmog is not available"] = "трансмог недоступен",
 	["turn the automatic changes on or off"] = "включить или выключить автосмену",
 	["turned off"] = "выключено",
 	["which rules hold now"] = "какие правила выполняются сейчас",
 	["worn"] = "надет",
 	["you are dead"] = "вы мертвы",
+	["your own gear"] = "свои вещи",
+	["your own gear (no transmog)"] = "свои вещи (без трансмога)",
 }
 
 for key, value in pairs(R) do

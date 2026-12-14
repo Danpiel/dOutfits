@@ -113,6 +113,7 @@ local CHAR_DEFAULTS = {
 	enabled = true, -- rules change sets by themselves
 	announce = true, -- a chat line for every change a rule makes
 	bankList = true, -- the list of sets opens at the banker
+	transmog = true, -- sets change the transmog outfit chosen for them (Transmog.lua)
 	nextRuleID = 1,
 }
 
@@ -190,6 +191,35 @@ local function SanitizeSnapshot(snapshot)
 	return any and clean or nil
 end
 
+-- The outfits of the sets: { { setID, setName, outfitID, outfitName } }, outfitID 0 is the gear
+-- itself.
+local function SanitizeOutfits(outfits)
+	local clean = {}
+	if type(outfits) ~= "table" then
+		return clean
+	end
+	for _, entry in ipairs(outfits) do
+		if type(entry) == "table" and tonumber(entry.outfitID) and tonumber(entry.outfitID) >= 0
+			and (type(entry.setName) == "string" or tonumber(entry.setID)) then
+			clean[#clean + 1] = {
+				setID = tonumber(entry.setID),
+				setName = type(entry.setName) == "string" and entry.setName or nil,
+				outfitID = tonumber(entry.outfitID),
+				outfitName = type(entry.outfitName) == "string" and entry.outfitName or nil,
+			}
+		end
+	end
+	return clean
+end
+
+-- The outfit the rules put on and the one before it: { base, put, rule }.
+local function SanitizeOutfitState(state)
+	if type(state) ~= "table" or not tonumber(state.base) or not tonumber(state.put) then
+		return nil
+	end
+	return { base = tonumber(state.base), put = tonumber(state.put), rule = tonumber(state.rule) }
+end
+
 local function SanitizeChar(char)
 	if type(char) ~= "table" then
 		char = {}
@@ -222,6 +252,8 @@ local function SanitizeChar(char)
 		end
 	end
 	clean.snapshot = SanitizeSnapshot(char.snapshot)
+	clean.outfits = SanitizeOutfits(char.outfits)
+	clean.outfit = SanitizeOutfitState(char.outfit)
 	if type(char.panel) == "table" and type(char.panel.point) == "string" and tonumber(char.panel.x) and tonumber(char.panel.y) then
 		clean.panel = { point = char.panel.point, x = tonumber(char.panel.x), y = tonumber(char.panel.y) }
 	end
@@ -262,7 +294,7 @@ end
 -- The game reads the list of an addon's files when it starts. After an update that adds files
 -- /reload still loads the old list, so the new files are missing until the game is restarted.
 local function Incomplete()
-	if ns.Engine and ns.Panel and ns.Options and ns.Ellesmere then
+	if ns.Engine and ns.Transmog and ns.Panel and ns.Options and ns.Ellesmere then
 		return false
 	end
 	ns:Print(L["The addon was updated while the game was running. Restart the game to finish: /reload does not load new files."])
@@ -361,6 +393,7 @@ loader:SetScript("OnEvent", function(_, event, name)
 		end
 		ns:InitDB()
 		ns.Inventory:Init()
+		ns.Transmog:Init()
 		ns.Engine:Init()
 		ns.Panel:Init()
 		-- Every addon is loaded by now, EllesmereUI included if it is installed.

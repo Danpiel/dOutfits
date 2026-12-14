@@ -8,6 +8,8 @@
 -- dismounts into the old gear). A set the player puts on (the game's equipment manager, this
 -- addon's list, a specialization change) wins: the snapshot is dropped and the rules that hold at
 -- that moment rest until their conditions stop holding.
+-- The transmog follows the same way: the outfit of the topmost holding rule whose set has one
+-- (Transmog.lua), and the outfit worn before the rules once none of them wants one any more.
 
 local _, ns = ...
 local L = ns.L
@@ -18,6 +20,7 @@ ns.Engine = Engine
 local Inventory = ns.Inventory
 local Queue = ns.Queue
 local Conditions = ns.Conditions
+local Transmog = ns.Transmog
 local Guard = ns.Guard
 
 local TICK = 0.5
@@ -295,6 +298,48 @@ function Engine:Plan(rules)
 	return actions, notes
 end
 
+-- The transmog for the rules given: the outfit of the topmost rule whose set has one. When no
+-- rule wants one any more, the outfit worn before the rules comes back, unless the player changed
+-- it by hand in the meantime or the rule that put it on does not put things back. What it was is
+-- kept in char.outfit = { base = outfit before the rules, put = outfit they wanted, rule = rule ID }.
+-- Returns the outfit asked for, if any.
+function Engine:DressOutfit(rules)
+	local state = ns.char.outfit
+	if not ns.char.transmog or not Transmog:IsAvailable() then
+		ns.char.outfit = nil
+		return nil
+	end
+	local active = Transmog:Active()
+	for _, rule in ipairs(rules) do
+		local outfitID = Transmog:ForSet(self:RuleSetID(rule))
+		if outfitID then
+			if not state then
+				state = { base = active }
+				ns.char.outfit = state
+			end
+			state.put, state.rule = outfitID, rule.id
+			if active ~= outfitID then
+				Transmog:Want(outfitID)
+				return outfitID
+			end
+			return nil
+		end
+	end
+	if not state then
+		return nil
+	end
+	ns.char.outfit = nil
+	if Transmog.wanted == state.put then
+		Transmog:Cancel() -- it has not come yet, and it is not wanted any more
+	end
+	local owner = self:RuleByID(state.rule)
+	if active == state.put and active ~= state.base and (not owner or owner.restore) then
+		Transmog:Want(state.base)
+		return state.base
+	end
+	return nil
+end
+
 ------------------------------------------------------------------------
 -- Running
 ------------------------------------------------------------------------
@@ -320,6 +365,9 @@ function Engine:Announce(notes)
 		ns:Print(table.concat(parts, "; "))
 	elseif notes.restored then
 		ns:Print(L["putting back what the rules replaced"])
+	end
+	if notes.outfit then
+		ns:Print(string.format(L["Transmog: %s."], Transmog:Label(notes.outfit)))
 	end
 end
 
@@ -388,7 +436,11 @@ function Engine:Evaluate(force)
 	local actions, notes = self:Plan(rules)
 	self.lastSignature, self.dirty = signature, false
 	Prune()
+	notes.outfit = self:DressOutfit(rules)
 	if #actions == 0 or self:LoopGuard() then
+		if notes.outfit then
+			self:Announce(notes)
+		end
 		return
 	end
 	self:Announce(notes)
@@ -444,6 +496,8 @@ function Engine:OnManualSet()
 		return
 	end
 	ns.char.snapshot = nil
+	ns.char.outfit = nil
+	Transmog:Cancel()
 	for _, rule in ipairs(self.matching) do
 		self.suspended[rule.id] = true
 	end
@@ -532,9 +586,10 @@ end
 
 function Engine:OnEvent(event, ...)
 	if event == "EQUIPMENT_SWAP_FINISHED" then
-		local result = ...
+		local result, setID = ...
 		if result then
 			self:OnManualSet()
+			Transmog:OnSetEquipped(setID)
 		end
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if self.pendingSet then
@@ -571,6 +626,7 @@ function Engine:Init()
 	end))
 	self.ticker = C_Timer.NewTicker(TICK, Guard(function()
 		Engine:Evaluate()
+		Transmog:Tick()
 	end))
 	-- Item data is not all there at login: the first look waits a little.
 	C_Timer.After(3, Guard(function()
