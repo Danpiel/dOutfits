@@ -1,4 +1,4 @@
--- The flat look of the windows: warm-dark panels with thin light borders, quiet white text and
+-- The flat look of the windows: slate panels with thin light borders, quiet white text and
 -- one accent color, in the style of EllesmereUI. The widgets are stock Blizzard templates; the
 -- functions here hide a template's art and draw the flat one instead. With EllesmereUI installed
 -- its accent color and font are used, so the windows match it. Nothing here runs for the
@@ -14,37 +14,14 @@ local FLAT = "Interface\\Buttons\\WHITE8X8"
 local FALLBACK_FONT = "Fonts\\FRIZQT__.TTF"
 
 -- Colors are { r, g, b, a }.
-local STYLE = {
-	window = { 0.069, 0.058, 0.047, 0.96 },
-	windowBorder = { 1, 1, 1, 0.08 },
-	popup = { 0.069, 0.058, 0.047, 0.99 },
-	popupBorder = { 1, 1, 1, 0.2 },
-	panel = { 0, 0, 0, 0.2 },
-	panelBorder = { 1, 1, 1, 0.06 },
-	band = { 0, 0, 0, 0.15 },
-	divider = { 1, 1, 1, 0.06 },
-	button = { 0.089, 0.080, 0.072, 0.6 },
-	buttonHover = { 0.089, 0.080, 0.072, 0.75 },
-	buttonBorder = { 1, 1, 1, 0.3 },
-	buttonBorderHover = { 1, 1, 1, 0.45 },
-	input = { 0.030, 0.023, 0.018, 0.5 },
-	inputBorder = { 1, 1, 1, 0.12 },
-	dropdown = { 0.103, 0.095, 0.088, 0.9 },
-	dropdownHover = { 0.103, 0.095, 0.088, 0.98 },
-	dropdownBorder = { 1, 1, 1, 0.2 },
-	dropdownBorderHover = { 1, 1, 1, 0.3 },
-	check = { 0.112, 0.105, 0.098, 1 },
-	checkBorder = { 1, 1, 1, 0.12 },
-	track = { 1, 1, 1, 0.1 },
-	thumb = { 1, 1, 1, 0.25 },
-}
+local STYLE = ns.DanpielUI.style
 
 -- Text alpha per button state; the game swaps a button's font object on hover and when it is
 -- disabled, so the colors live in font objects.
 local TEXT_ALPHA = { normal = 0.7, highlight = 0.95, disabled = 0.3 }
 
--- The addon's own blue, used without EllesmereUI.
-local ACCENT = { 0.2, 0.73, 1 }
+-- Shared accent, used without EllesmereUI.
+local ACCENT = ns.DanpielUI.accent
 
 -- EllesmereUI's own font has no Cyrillic or CJK letters; EllesmereUI uses the game font for these
 -- client languages, and so do the settings.

@@ -93,10 +93,11 @@ the set on from the list or with the game's equipment manager.
 Under the rules: automatic changes on or off (also `/dof on`, `/dof off`), a chat line for every
 change, the list at the banker, transmog with sets, and the look.
 
-The look: **EllesmereUI** (the rules are a section of EllesmereUI's settings panel; the default when
-[EllesmereUI](https://www.curseforge.com/wow/addons/ellesmereui) is installed), **Flat** (a window
-of its own in the same style) or **Blizzard** (a page of the game's Options > AddOns). The list of
-sets follows it; with EllesmereUI it takes EllesmereUI's accent color and font.
+The look: **Shared window** (the default: the rules are a page of the settings window Danpiel's
+addons share, `/daddons`, in EllesmereUI's colors), **EllesmereUI** (a section of
+[EllesmereUI](https://www.curseforge.com/wow/addons/ellesmereui)'s settings panel). In combat neither
+opens, so `/dof` shows the addon's own window. The list of sets follows the look; with EllesmereUI it
+takes EllesmereUI's accent color and font.
 
 ## Commands
 
@@ -183,9 +184,10 @@ dOutfits работает только с комплектами. Создаёт
 ### Настройки и команды
 
 Под правилами: автосмена (также `/dof on`, `/dof off`), строка в чате при каждой смене, список у
-банкира, трансмог с комплектами и стиль: **EllesmereUI** (раздел в панели настроек EllesmereUI; по умолчанию, если
-EllesmereUI установлен), **Плоский** (своё окно в том же стиле) или **Blizzard** (страница в
-Настройки > Модификации). Список комплектов следует стилю и с EllesmereUI берёт его цвет и шрифт.
+банкира, трансмог с комплектами и стиль: **Общее окно** (по умолчанию: страница в общем окне настроек аддонов
+Danpiel, `/daddons`, в цветах EllesmereUI), **EllesmereUI** (раздел в панели настроек EllesmereUI). В бою ни то,
+ни другое не открывается, поэтому `/dof` покажет собственное окно аддона. Список комплектов следует стилю и с
+EllesmereUI берёт его цвет и шрифт.
 
 Команды: `/dof` — список, `/dof rules` — правила, `/dof on` · `/dof off`, `/dof equip <комплект>`,
 `/dof bank <комплект>` · `/dof unbank <комплект>` (при открытом банке), `/dof status`.

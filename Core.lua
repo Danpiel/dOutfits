@@ -104,7 +104,7 @@ end
 -- Saved variables
 ------------------------------------------------------------------------
 -- dOutfitsDB = { version, style, chars = { ["Name-Realm"] = char } }
--- style is the look the player chose ("ellesmere", "flat" or "blizzard"); without it Options picks
+-- style is the look the player chose ("ellesmere" or "flat"); without it Options picks
 -- one itself. char holds the rules and the state of one character (see CHAR_DEFAULTS).
 
 local DB_VERSION = 1
@@ -277,7 +277,8 @@ function ns:InitDB()
 	if type(db.chars) ~= "table" then
 		db.chars = {}
 	end
-	if db.style ~= "ellesmere" and db.style ~= "flat" and db.style ~= "blizzard" then
+	if db.style == "blizzard" then db.style = "flat" end
+	if db.style ~= "ellesmere" and db.style ~= "flat" then
 		db.style = nil
 	end
 	_G.dOutfitsDB = db

@@ -1,12 +1,4 @@
--- The rules window. There is one page (Page.lua) and three places to show it, one per look:
---   ellesmere   a section of EllesmereUI's settings panel (Ellesmere.lua), flat look
---   flat        a window of the addon's own, the same flat look
---   blizzard    a page of the game's Options > AddOns, the game's own widgets
--- Until the player chooses, it is EllesmereUI's panel when EllesmereUI is installed and the flat
--- window otherwise. The flat page is one frame that moves between the window and EllesmereUI's
--- panel; the page in the game's options is another one, built with the stock look. The look also
--- dresses the list of sets on the character sheet (Panel.lua).
-
+-- One flat page shared between the standalone window and EllesmereUI.
 local _, ns = ...
 local L = ns.L
 
@@ -17,8 +9,8 @@ local Page = ns.Page
 local Skin = ns.Skin
 local Guard = ns.Guard
 
-Options.STYLES = { "ellesmere", "flat", "blizzard" }
-Options.STYLE_TITLES = { ellesmere = "EllesmereUI", flat = L["Flat"], blizzard = "Blizzard" }
+Options.STYLES = { "ellesmere", "flat" }
+Options.STYLE_TITLES = { ellesmere = "EllesmereUI", flat = L["Shared window"] }
 
 local HEADER_HEIGHT, PAD = 40, 16
 local GREY = "|cFF999999"
@@ -33,22 +25,6 @@ end
 
 function Options:Init()
 	self.pages = {}
-
-	-- The game's Options > AddOns. In the Blizzard look the page itself is there, in the other
-	-- looks a button that opens the rules where they are.
-	local panel = CreateFrame("Frame")
-	panel:Hide()
-	panel:SetScript("OnShow", Guard(function()
-		Options:ShowCanvas()
-	end))
-	self.panel = panel
-	if Settings and Settings.RegisterCanvasLayoutCategory then
-		self.category = Settings.RegisterCanvasLayoutCategory(panel, "dOutfits")
-		Settings.RegisterAddOnCategory(self.category)
-	elseif InterfaceOptions_AddCategory then
-		panel.name = "dOutfits"
-		InterfaceOptions_AddCategory(panel)
-	end
 end
 
 ------------------------------------------------------------------------
@@ -63,7 +39,8 @@ function Options:Style()
 	if style == "ellesmere" and not ellesmere then
 		style = nil
 	end
-	return style or (ellesmere and "ellesmere" or "flat")
+	-- (the flat look, the settings window Danpiel's addons share, unless EllesmereUI's was chosen)
+	return style or "flat"
 end
 
 -- The entries of the look menu. EllesmereUI is listed without EllesmereUI too, greyed out.
@@ -112,13 +89,8 @@ function Options:ApplyStyle()
 	end
 	if style ~= "ellesmere" then
 		ns.Ellesmere:Close()
-	end
-	if self.panel:IsVisible() then
-		if style == "blizzard" then
-			self:ShowCanvas()
-			return
-		end
-		self:HideGameOptions()
+	elseif ns.DanpielUI then
+		ns.DanpielUI:Detach("dOutfits")
 	end
 	self:Open()
 end
@@ -127,17 +99,22 @@ end
 -- Opening
 ------------------------------------------------------------------------
 
--- Opens the rules in their look. EllesmereUI's panel does not open in combat: then the window.
+-- Opens the rules in their look: EllesmereUI's panel where that look was chosen, else the settings
+-- window all of Danpiel's addons share (/daddons), at this page. Neither opens in combat: then the
+-- addon's own window.
 function Options:Open()
 	if not ns.char then
 		return
 	end
-	local style = self:Style()
-	if style == "ellesmere" and ns.Ellesmere:Open() then
+	if self:Style() == "ellesmere" and ns.Ellesmere:Open() then
 		return
 	end
-	if style == "blizzard" and self:OpenGameOptions() then
-		return
+	local ui = ns.DanpielUI
+	if ui and not InCombatLockdown() then
+		ui:Menu("dOutfits")
+		if ui.frame and ui.frame:IsShown() and ui.active == "dOutfits" then
+			return
+		end
 	end
 	self:ShowWindow()
 end
@@ -151,99 +128,14 @@ function Options:IsShown()
 	return false
 end
 
-function Options:OpenGameOptions()
-	if InCombatLockdown() then
-		return false
-	end
-	if Settings and Settings.OpenToCategory and self.category then
-		Settings.OpenToCategory(self.category:GetID())
-		return true
-	elseif InterfaceOptionsFrame_OpenToCategory then
-		InterfaceOptionsFrame_OpenToCategory(self.panel)
-		InterfaceOptionsFrame_OpenToCategory(self.panel)
-		return true
-	end
-	return false
-end
-
-function Options:HideGameOptions()
-	local frame = SettingsPanel or InterfaceOptionsFrame
-	if frame and frame:IsShown() then
-		if HideUIPanel then
-			HideUIPanel(frame)
-		else
-			frame:Hide()
-		end
-	end
-end
-
--- The page in the game's options, called whenever it is shown there.
-function Options:ShowCanvas()
-	local panel = self.panel
-	if not self.launcher then
-		local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-		title:SetPoint("TOPLEFT", 16, -16)
-		title:SetText("dOutfits")
-		local version = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		version:SetPoint("LEFT", title, "RIGHT", 10, -1)
-		version:SetText(GREY .. VersionText() .. "|r")
-
-		local launcher = CreateFrame("Frame", nil, panel)
-		launcher:SetPoint("TOPLEFT", 16, -52)
-		launcher:SetSize(Page.WIDTH, 90)
-		local text = launcher:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-		text:SetPoint("TOPLEFT")
-		text:SetWidth(Page.WIDTH)
-		text:SetJustifyH("LEFT")
-		self.launcherText = text
-
-		local open = CreateFrame("Button", nil, launcher, "UIPanelButtonTemplate")
-		open:SetSize(190, 24)
-		open:SetPoint("TOPLEFT", text, "BOTTOMLEFT", 0, -12)
-		open:SetText(L["Open the rules"])
-		open:SetScript("OnClick", Guard(function()
-			Options:HideGameOptions()
-			Options:Open()
-		end))
-
-		local here = CreateFrame("Button", nil, launcher, "UIPanelButtonTemplate")
-		here:SetSize(190, 24)
-		here:SetPoint("LEFT", open, "RIGHT", 8, 0)
-		here:SetText(L["Show them here"])
-		here:SetScript("OnClick", Guard(function()
-			Options:SetStyle("blizzard")
-		end))
-		self.launcher = launcher
-	end
-
-	local style = self:Style()
-	local stock = self.pages.stock
-	if style == "blizzard" and ns.char then
-		if not stock then
-			stock = Page.New(panel, false)
-			stock.frame:SetPoint("TOPLEFT", 16, -46)
-			self.pages.stock = stock
-		end
-		self.launcher:Hide()
-		stock.frame:Show()
-		self:Refresh()
-		return
-	end
-	if stock then
-		stock.frame:Hide()
-	end
-	self.launcherText:SetText(string.format(L["The rules have the %s look and open in a place of their own: /dof rules."],
-		self.STYLE_TITLES[style]))
-	self.launcher:Show()
-end
-
--- Puts the flat page into the window or into EllesmereUI's tab.
 function Options:Attach(parent, x, y)
 	local page = self.pages.flat
 	if not page then
 		page = Page.New(parent, true)
 		self.pages.flat = page
 	elseif page.frame:GetParent() ~= parent then
+		local ui = ns.DanpielUI
+		if ui.frame and parent ~= ui.frame.hosts["dOutfits"] then ui:Detach("dOutfits") end
 		page.frame:SetParent(parent)
 	end
 	page.frame:ClearAllPoints()
@@ -394,4 +286,10 @@ function Options:Refresh()
 	for _, page in pairs(self.pages) do
 		page:Refresh()
 	end
+end
+
+if ns.DanpielUI then
+	ns.DanpielUI:Register("dOutfits", ns.DanpielUI.Text("Gear sets", "Экипировка"), function(host)
+		Options:ShowEmbedded(host)
+	end, { width = ns.Page.WIDTH, height = ns.Page.HEIGHT, subtitle = ns.version and "v" .. ns.version })
 end

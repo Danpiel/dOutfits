@@ -70,7 +70,7 @@ local R = {
 		"Комплекты экипировки, которые надеваются сами: верхом, с удочкой, в воде, в подземелье.",
 	["Fishing pole in hand"] = "Удочка в руках",
 	["Fishing"] = "Рыбалка",
-	["Flat"] = "Плоский",
+	["Shared window"] = "Общее окно",
 	["Flying"] = "В полёте",
 	["Form or stance"] = "Облик или стойка",
 	["From the first cast of Fishing until 90 seconds after the last one, or until you mount."] =

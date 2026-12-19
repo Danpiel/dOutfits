@@ -133,7 +133,7 @@ end
 test("loads and logs in", function()
 	Boot({ setup = Character })
 	check(env.SlashCmdList.DOUTFITS ~= nil, "slash command")
-	check(#M.categories == 1 and M.categories[1].name == "dOutfits", "a page in the game's options")
+	check(#M.categories == 0 and ns.DanpielUI.actions["dOutfits"], "shared settings only")
 	check(ns.char and ns.char.enabled and #ns.char.rules == 0, "character defaults")
 	local tab = env.dOutfitsSheetTab
 	check(tab ~= nil and tab:GetParent() == env.CharacterFrameModeTabs and tab.native, "a tab in the character window's row")
@@ -528,7 +528,8 @@ test("the list and the rules page", function()
 	M.Advance(0.1)
 	local Options = ns.Options
 	local page = Options.pages.flat
-	check(page and page.frame:IsVisible() and env.dOutfitsRulesFrame:IsShown(), "the rules window opens")
+	local ui = ns.DanpielUI
+	check(page and page.frame:IsVisible() and ui.frame:IsShown() and ui.active == "dOutfits", "the rules open in the shared settings window")
 	local rule = ns.char.rules[1]
 	check(rule and rule.setName == "Travel" and Options.selected == rule, "a new rule for the set, selected")
 	check(#page.list.__rows == 1, "one rule in the list")
@@ -573,11 +574,16 @@ test("the list and the rules page", function()
 	page.styleDropdown:GenerateMenu()
 	local entries = page.styleDropdown.__lastMenu.items
 	check(entries[1].text:find("not installed", 1, true) and not entries[1].enabled, "EllesmereUI greyed out")
-	M.Choose(page.styleDropdown.__lastMenu, "Blizzard")
-	M.Advance(0.1)
-	check(env.dOutfitsDB.style == "blizzard", "look stored")
-	check(env.SettingsPanel:IsShown() and Options.pages.stock and Options.pages.stock.frame:IsVisible(), "the game's options show the page")
-	check(not env.dOutfitsRulesFrame:IsShown(), "the window closed")
+	check(#entries == 2 and not env.SettingsPanel:IsShown(), "only custom settings")
+	do
+		local host = env.CreateFrame("Frame", nil, env.UIParent)
+		ns.DanpielUI.actions["dOutfits"].run(host)
+		check(page.frame:GetParent() == host, "editor in shared settings")
+		Options:ShowWindow()
+		check(page.frame:GetParent() == Options.window, "editor back in standalone window")
+	end
+	Options:SetStyle("blizzard")
+	check(Options:Style() == "flat" and env.dOutfitsRulesFrame:IsShown(), "unsupported style ignored")
 end)
 
 test("the tab joins the row of the character window", function()
@@ -663,8 +669,15 @@ test("EllesmereUI's bottom row: a flat tab with a label", function()
 end)
 
 test("EllesmereUI: the rules are a section of its panel", function()
+	-- (without a choice: the shared window, and no section in EllesmereUI's panel)
 	Boot({ setup = Character, eui = true })
-	check(ns.Options:Style() == "ellesmere" and M.euiRegistered == 1, "registered at login")
+	check(ns.Options:Style() == "flat" and M.euiRegistered == nil, "the shared window by default, with EllesmereUI too")
+	Slash("rules")
+	local ui = ns.DanpielUI
+	check(ui.frame and ui.frame:IsShown() and ui.active == "dOutfits" and not M.euiPanel:IsShown(), "/dof rules opens the shared settings window")
+	-- EllesmereUI's look chosen
+	Boot({ setup = Character, eui = true, db = { style = "ellesmere" } })
+	check(ns.Options:Style() == "ellesmere" and M.euiRegistered == 1, "EllesmereUI's look: registered at login")
 	Slash("rules")
 	check(M.euiPanel:IsShown(), "/dof rules opens EllesmereUI's panel")
 	local page = ns.Options.pages.flat

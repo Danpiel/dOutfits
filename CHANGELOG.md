@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- **The rules in the shared settings window.** `/dof` opens the
+  rules as a page of the settings window Danpiel's addons share (`/daddons`), in EllesmereUI's
+  colours. It is the default look; EllesmereUI's own panel is the other choice. In combat, where
+  neither opens, `/dof` shows the addon's own window. The page in the game's AddOns settings is gone.
+
+The `.toc` lists a new file, `LibDanpielUI.lua`: restart the game after updating, `/reload` is not enough.
+
 ## 1.0.1
 
 - The list of sets opens from a dOutfits tab in the character window's own row of tabs, after its
