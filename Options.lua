@@ -119,6 +119,18 @@ function Options:Open()
 	self:ShowWindow()
 end
 
+-- The rules' page at its export and import.
+function Options:OpenShare()
+	if not self:IsShown() then
+		self:Open()
+	end
+	for _, page in pairs(self.pages) do
+		if page.frame:IsVisible() then
+			page:ShowShare(true)
+		end
+	end
+end
+
 function Options:IsShown()
 	for _, page in pairs(self.pages or {}) do
 		if page.frame:IsVisible() then
@@ -289,7 +301,7 @@ function Options:Refresh()
 end
 
 if ns.DanpielUI then
-	ns.DanpielUI:Register("dOutfits", ns.DanpielUI.Text("Gear sets", "Экипировка"), function(host)
+	ns.DanpielUI:Register("dOutfits", ns.DanpielUI.Text("Gear sets", "Экипировка", "Ausrüstungssets", "Ensembles"), function(host)
 		Options:ShowEmbedded(host)
 	end, { width = ns.Page.WIDTH, height = ns.Page.HEIGHT, subtitle = ns.version and "v" .. ns.version })
 end

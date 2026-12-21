@@ -168,6 +168,7 @@ local function SanitizeRule(rule, char)
 	end
 	return clean
 end
+ns.SanitizeRule = SanitizeRule
 
 -- The snapshot keeps what the rules replaced, slot by slot, to put it back:
 -- { base = { [slot] = { guid =, link = } or { empty = true } },
@@ -295,7 +296,7 @@ end
 -- The game reads the list of an addon's files when it starts. After an update that adds files
 -- /reload still loads the old list, so the new files are missing until the game is restarted.
 local function Incomplete()
-	if ns.Engine and ns.Transmog and ns.Panel and ns.Options and ns.Ellesmere then
+	if ns.Engine and ns.Transmog and ns.Share and ns.Panel and ns.Options and ns.Ellesmere then
 		return false
 	end
 	ns:Print(L["The addon was updated while the game was running. Restart the game to finish: /reload does not load new files."])
@@ -322,6 +323,8 @@ local function HandleSlash(msg)
 		ns.Panel:Toggle()
 	elseif command == "config" or command == "options" or command == "rules" then
 		ns.Options:Open()
+	elseif command == "share" or command == "export" or command == "import" then
+		ns.Options:OpenShare()
 	elseif command == "on" or command == "off" then
 		ns.Engine:SetEnabled(command == "on")
 	elseif command == "status" then
@@ -341,6 +344,7 @@ local function HandleSlash(msg)
 		ns:Print(L["Commands:"])
 		print("  /dof - " .. L["show the list of sets"])
 		print("  /dof rules - " .. L["open the rules"])
+		print("  /dof share - " .. L["copy the rules as text or paste them"])
 		print("  /dof on | off - " .. L["turn the automatic changes on or off"])
 		print("  /dof equip " .. L["<set>"] .. " - " .. L["put a set on"])
 		print("  /dof bank " .. L["<set>"] .. " - " .. L["put a set into the open bank"])

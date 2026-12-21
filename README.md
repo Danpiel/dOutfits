@@ -91,7 +91,9 @@ the set on from the list or with the game's equipment manager.
 ## Settings
 
 Under the rules: automatic changes on or off (also `/dof on`, `/dof off`), a chat line for every
-change, the list at the banker, transmog with sets, and the look.
+change, the list at the banker, transmog with sets, the look, and **Export / import** (`/dof share`): the
+rules as a text to copy for another character or player, or to paste. Pasted rules are added under yours
+or take their place. Sets go by name; the page names the ones you do not have. Outfits stay behind.
 
 The look: **Shared window** (the default: the rules are a page of the settings window Danpiel's
 addons share, `/daddons`, in EllesmereUI's colors), **EllesmereUI** (a section of
@@ -105,6 +107,7 @@ takes EllesmereUI's accent color and font.
 |---|---|
 | `/dof` | show the list of sets |
 | `/dof rules` | open the rules |
+| `/dof share` | copy the rules as text or paste them |
 | `/dof on` · `/dof off` | turn the automatic changes on or off |
 | `/dof equip <set>` | put a set on |
 | `/dof bank <set>` · `/dof unbank <set>` | put a set into the open bank or take it out |
@@ -189,7 +192,11 @@ Danpiel, `/daddons`, в цветах EllesmereUI), **EllesmereUI** (раздел
 ни другое не открывается, поэтому `/dof` покажет собственное окно аддона. Список комплектов следует стилю и с
 EllesmereUI берёт его цвет и шрифт.
 
-Команды: `/dof` — список, `/dof rules` — правила, `/dof on` · `/dof off`, `/dof equip <комплект>`,
+**Экспорт / импорт** там же (или `/dof share`): правила текстом, чтобы перенести их другому персонажу или
+игроку. Вставленные правила добавляются к вашим или заменяют их. Комплекты ищутся по названию, и страница
+назовёт те, которых у вас нет. Наряды трансмогрификации не переносятся.
+
+Команды: `/dof` — список, `/dof rules` — правила, `/dof share` — правила текстом, `/dof on` · `/dof off`, `/dof equip <комплект>`,
 `/dof bank <комплект>` · `/dof unbank <комплект>` (при открытом банке), `/dof status`.
 
 ---

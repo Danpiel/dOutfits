@@ -462,6 +462,45 @@ test("/reload in the saddle still dismounts into the old gear", function()
 	check(M.Worn(8) == g.boots and M.Worn(13) == g.trinket, "restored after the reload")
 end)
 
+test("export and import of the rules", function()
+	Boot({ setup = Character })
+	Rule(g.travel, { { type = "mounted", negate = false }, { type = "zone", value = "Штормград, Dalaran", negate = true } }, { restore = false })
+	Rule(g.fishing, { { type = "fishingPole", negate = false } })
+	ns.char.rules[2].enabled = false
+	local Share = ns.Share
+	local text = Share.Export()
+	check(text:find("^!DOF1![rz][%w%+/=]+$") ~= nil, "a text to copy")
+	local rules = Share.Parse(" " .. text:sub(1, 30) .. "\n" .. text:sub(31) .. "\n")
+	check(rules and #rules == 2 and rules[1].conditions[2].value == "Штормград, Dalaran" and rules[1].conditions[2].negate == true
+		and rules[1].restore == false and rules[2].enabled == false, "read back as it was, line breaks and all")
+	for _, broken in ipairs({ "", "hello", "!DOF1!", "!DOF1!r", "!DOF1!x" .. text:sub(8), text:sub(1, -9), text .. "AAAA", "!DOF1!r!!!!", "!SF1!" .. text:sub(7) }) do
+		check(Share.Parse(broken) == nil, "refused: " .. broken:sub(1, 20))
+	end
+
+	-- the page
+	Slash("share")
+	local page = ns.Options.pages.flat
+	check(page.share:IsVisible() and not page.main:IsShown() and page.shareBox:GetInputText() == text, "/dof share: the rules as a text")
+	M.Click(page.shareAdd)
+	check(#ns.char.rules == 4 and ns.char.rules[3].id ~= ns.char.rules[1].id and ns.char.rules[4].id ~= ns.char.rules[3].id
+		and ns.Engine:RuleSetID(ns.char.rules[3]) == g.travel, "added under the rules, the sets found by name")
+	M.lastPopup = nil
+	M.Click(page.shareReplace)
+	check(#ns.char.rules == 4 and M.lastPopup ~= nil, "replacing asks first")
+	M.lastPopup.data()
+	check(#ns.char.rules == 2 and ns.char.rules[1].restore == false, "replaced")
+	page.shareBox:SetText("nonsense")
+	M.Click(page.shareAdd)
+	check(#ns.char.rules == 2, "nothing taken from a text that is not one")
+	M.Click(page.shareBack)
+	check(page.main:IsVisible() and not page.share:IsShown(), "back to the rules")
+
+	-- a set the other character lacks, and escape sequences in a name
+	ns.char.rules[1].setID, ns.char.rules[1].setName = nil, "|cffff0000Other|r"
+	local count, missing = Share.Take(Share.Parse(Share.Export()), true)
+	check(count == 2 and #missing == 1 and missing[1] == "cffff0000Otherr" and ns.Engine:RuleState(ns.char.rules[1]) == "noset", "a set that is not here is named")
+end)
+
 test("conditions", function()
 	Boot({ setup = Character })
 	local C = ns.Conditions

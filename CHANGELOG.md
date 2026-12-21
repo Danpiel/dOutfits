@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0
+
+- **Export and import of the rules.** The "Export / import" button under the rules (or `/dof share`) shows
+  them as a text to copy for another character or another player. A text pasted there is added under your
+  rules or takes their place, after a question. Sets go by name: the page says which ones you do not have.
+- **German and French.** The addon speaks both, besides English and Russian.
+- **The settings window remembers its place.** `/daddons` opens where you left it, after `/reload` and on
+  your other characters too, and has one size on every page.
+
+The `.toc` changed: restart the game after updating, `/reload` is not enough.
+
 ## 1.1.0
 
 - **The rules in the shared settings window.** `/dof` opens the

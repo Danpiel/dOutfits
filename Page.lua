@@ -18,7 +18,7 @@ local Transmog = ns.Transmog
 local Skin = ns.Skin
 local Guard = ns.Guard
 
-Page.WIDTH, Page.HEIGHT = 660, 532
+Page.WIDTH, Page.HEIGHT = 660, 562
 
 local TOP = 40 -- the help text above the list and the editor
 local LIST_WIDTH, LIST_HEIGHT, ROW_HEIGHT = 200, 332, 40
@@ -66,6 +66,24 @@ local function AddTooltip(frame, title, text)
 	frame:HookScript("OnLeave", function()
 		GameTooltip:Hide()
 	end)
+end
+
+local function Confirm(text, onAccept)
+	StaticPopupDialogs.DOUTFITS_CONFIRM = StaticPopupDialogs.DOUTFITS_CONFIRM or {
+		text = "%s",
+		button1 = YES,
+		button2 = NO,
+		OnAccept = function(_, data)
+			if data then
+				data()
+			end
+		end,
+		timeout = 0,
+		whileDead = true,
+		hideOnEscape = true,
+		preferredIndex = 3,
+	}
+	StaticPopup_Show("DOUTFITS_CONFIRM", text, nil, onAccept)
 end
 
 local function RuleTitle(rule)
@@ -221,10 +239,14 @@ function Page.New(parent, flat)
 	local frame = CreateFrame("Frame", nil, parent)
 	frame:SetSize(Page.WIDTH, Page.HEIGHT)
 	self.frame = frame
+	-- Everything but the export and import, which takes its place (ShowShare).
+	local main = CreateFrame("Frame", nil, frame)
+	main:SetAllPoints(frame)
+	self.main = main
 
-	local help = self:Small(frame, L["RULES_HELP"])
+	local help = self:Small(main, L["RULES_HELP"])
 	help:SetPoint("TOPLEFT", 0, 0)
-	help:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
+	help:SetPoint("RIGHT", main, "RIGHT", 0, 0)
 	help:SetWordWrap(true)
 	if self.flat then
 		help:SetTextColor(1, 1, 1, 0.6)
@@ -232,9 +254,12 @@ function Page.New(parent, flat)
 		help:SetTextColor(0.8, 0.8, 0.8)
 	end
 
-	self:BuildList(frame)
-	self:BuildEditor(frame)
-	self:BuildSettings(frame)
+	self:BuildList(main)
+	self:BuildEditor(main)
+	self:BuildSettings(main)
+	frame:HookScript("OnHide", function()
+		self:ShowShare(false)
+	end)
 	return self
 end
 
@@ -656,6 +681,11 @@ function Page:BuildSettings(panel)
 	end)
 	self.listButton:SetPoint("LEFT", self.styleDropdown, "RIGHT", 16, 0)
 
+	self.shareButton = self:Button(panel, L["Export / import"], 170, function()
+		self:ShowShare(true)
+	end)
+	self.shareButton:SetPoint("TOPLEFT", self.styleDropdown, "BOTTOMLEFT", 0, -8)
+
 	self.transmogCheck = self:Check(panel, L["Transmog with sets"], function(checked)
 		ns.char.transmog = checked
 		if not checked then
@@ -667,6 +697,112 @@ function Page:BuildSettings(panel)
 	self.transmogCheck:SetPoint("LEFT", styleLabel, "LEFT", 436, 0)
 	AddTooltip(self.transmogCheck, L["Transmog with sets"],
 		L["A set puts on the transmog outfit chosen for it in a rule (Transmog), whether a rule, the list or the game's equipment manager puts it on. Outfits are made at the transmogrifier."])
+end
+
+------------------------------------------------------------------------
+-- Export and import (Share.lua), in the place of the rules
+------------------------------------------------------------------------
+
+function Page:BuildShare()
+	local panel = CreateFrame("Frame", nil, self.frame)
+	panel:SetAllPoints(self.frame)
+	panel:Hide()
+	self.share = panel
+
+	local help = self:Small(panel, L["SHARE_HELP"])
+	help:SetPoint("TOPLEFT", 0, 0)
+	help:SetPoint("RIGHT", panel, "RIGHT", 0, 0)
+	help:SetWordWrap(true)
+	help:SetTextColor(1, 1, 1, 0.6)
+
+	local holder = CreateFrame("Frame", nil, panel, "BackdropTemplate")
+	holder:SetPoint("TOPLEFT", 0, -TOP - 10)
+	holder:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+	holder:SetHeight(LIST_HEIGHT)
+	self:Panel(holder)
+	local box = CreateFrame("Frame", nil, holder, "ScrollingEditBoxTemplate")
+	box:SetPoint("TOPLEFT", 6, -6)
+	box:SetPoint("BOTTOMRIGHT", -6, 6)
+	local scrollBar = CreateFrame("EventFrame", nil, panel, "MinimalScrollBar")
+	scrollBar:SetPoint("TOPLEFT", holder, "TOPRIGHT", 4, 0)
+	scrollBar:SetPoint("BOTTOMLEFT", holder, "BOTTOMRIGHT", 4, 0)
+	ScrollUtil.RegisterScrollBoxWithScrollBar(box:GetScrollBox(), scrollBar)
+	if self.flat then
+		Skin:ScrollBar(scrollBar)
+	end
+	self.shareBox = box
+
+	self.shareStatus = self:Text(panel, "")
+	self.shareStatus:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", 0, -8)
+	self.shareStatus:SetPoint("RIGHT", panel, "RIGHT", 0, 0)
+	self.shareStatus:SetWordWrap(true)
+
+	local add = self:Button(panel, L["Add to the rules"], 190, function()
+		self:Import(false)
+	end)
+	add:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", 0, -52)
+	self.shareAdd = add
+	local replace = self:Button(panel, L["Replace the rules"], 190, function()
+		self:Import(true)
+	end)
+	replace:SetPoint("LEFT", add, "RIGHT", 6, 0)
+	self.shareReplace = replace
+	local own = self:Button(panel, L["My rules as text"], 190, function()
+		self:ShowExport()
+	end)
+	own:SetPoint("LEFT", replace, "RIGHT", 6, 0)
+	self.shareBack = self:Button(panel, L["Back to the rules"], 190, function()
+		self:ShowShare(false)
+	end)
+	self.shareBack:SetPoint("TOPLEFT", add, "BOTTOMLEFT", 0, -14)
+end
+
+function Page:ShowShare(on)
+	if on and not self.share then
+		self:BuildShare()
+	end
+	if self.share then
+		self.share:SetShown(on)
+	end
+	self.main:SetShown(not on)
+	if on then
+		self:ShowExport()
+	else
+		self:Refresh()
+	end
+end
+
+-- The player's rules in the box, ready for Ctrl+C; without rules an empty box to paste into.
+function Page:ShowExport()
+	local any = #Engine:Rules() > 0
+	self.shareBox:SetText(any and ns.Share.Export() or "")
+	local editBox = self.shareBox:GetEditBox()
+	editBox:SetFocus()
+	editBox:HighlightText()
+	self.shareStatus:SetText(any and GREY .. L["Copy the text with Ctrl+C."] .. "|r" or "")
+end
+
+function Page:Import(replace)
+	local rules, problem = ns.Share.Parse(self.shareBox:GetInputText())
+	if not rules then
+		self.shareStatus:SetText(YELLOW .. problem .. "|r")
+		return
+	end
+	local function Take()
+		local count, missing = ns.Share.Take(rules, replace)
+		local text = string.format(L["Rules taken over: %d."], count)
+		if #missing > 0 then
+			text = text .. " " .. YELLOW
+				.. string.format(L["Sets you do not have: %s. Make sets with these names, or choose others in the rules."], table.concat(missing, ", ")) .. "|r"
+		end
+		self.shareStatus:SetText(text)
+	end
+	local own = #Engine:Rules()
+	if replace and own > 0 then
+		Confirm(string.format(L["Replace your rules (%d) with the ones from the text (%d)?"], own, #rules), Take)
+	else
+		Take()
+	end
 end
 
 ------------------------------------------------------------------------

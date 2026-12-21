@@ -121,6 +121,10 @@ function Widget:SetSize(w, h) self.__width, self.__height = w, h end
 function Widget:SetWidth(w) self.__width = w end
 function Widget:SetHeight(h) self.__height = h end
 function Widget:GetWidth() return self.__width end
+-- (ScrollingEditBoxTemplate)
+function Widget:GetEditBox() self.__editBox = self.__editBox or M.newWidget("EditBox", nil, self); return self.__editBox end
+function Widget:GetScrollBox() return self end
+function Widget:GetInputText() return self:GetText() end
 function Widget:GetHeight() return self.__height end
 function Widget:GetSize() return self.__width, self.__height end
 function Widget:GetRight() return self.__right or 0 end
@@ -649,7 +653,12 @@ function M.Install(env)
 		function view:SetElementInitializer(_, fn) self.initializer = fn end
 		return view
 	end
-	env.ScrollUtil = { InitScrollBoxListWithScrollBar = function(box, _, view) box.__view = view end }
+	env.ScrollUtil = {
+		InitScrollBoxListWithScrollBar = function(box, _, view) box.__view = view end,
+		RegisterScrollBoxWithScrollBar = noop,
+	}
+	env.StaticPopupDialogs = {}
+	env.StaticPopup_Show = function(which, text, _, data) M.lastPopup = { which = which, text = text, data = data } end
 	env.CreateDataProvider = function(items) return { items = items } end
 	env.ScrollBoxConstants = { RetainScrollPosition = true, DiscardScrollPosition = false }
 

@@ -2,11 +2,13 @@
 ## Title: |cFFFFFFFFd|r|cFF33BBFFOutfits|r
 ## Notes: Puts your equipment sets on by itself: a travel set on a mount, the fishing set with a fishing pole, and any rules you make. Sets you do not need on the road go to the bank and back with one click.
 ## Notes-ruRU: Сам надевает ваши комплекты экипировки: дорожный верхом, рыбацкий с удочкой и по любым вашим правилам. Ненужные в дороге комплекты одним кликом уходят в банк и обратно.
+## Notes-deDE: Legt deine Ausrüstungssets von selbst an: ein Reiseset auf dem Reittier, das Angelset mit der Angelrute und nach deinen eigenen Regeln. Unterwegs unnötige Sets wandern mit einem Klick in die Bank und zurück.
+## Notes-frFR: Équipe seul vos ensembles d'équipement : la tenue de voyage en monture, celle de pêche avec une canne à pêche, et selon vos propres règles. Les ensembles inutiles en route vont à la banque et reviennent en un clic.
 ## Author: Danpiel
-## Version: 1.1.0
+## Version: 1.2.0
 ## Category: Inventory
 ## IconTexture: Interface\AddOns\dOutfits\Media\icon
-## SavedVariables: dOutfitsDB
+## SavedVariables: dOutfitsDB, LibDanpielUIDB
 ## OptionalDeps: EllesmereUI
 ## X-Curse-Project-ID: 1867121
 ## AddonCompartmentFunc: dOutfits_OnAddonCompartmentClick
@@ -21,6 +23,7 @@ Queue.lua
 Conditions.lua
 Transmog.lua
 Engine.lua
+Share.lua
 Bank.lua
 Skin.lua
 Panel.lua
