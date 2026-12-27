@@ -5,7 +5,7 @@
 ## Notes-deDE: Legt deine Ausrüstungssets von selbst an: ein Reiseset auf dem Reittier, das Angelset mit der Angelrute und nach deinen eigenen Regeln. Unterwegs unnötige Sets wandern mit einem Klick in die Bank und zurück.
 ## Notes-frFR: Équipe seul vos ensembles d'équipement : la tenue de voyage en monture, celle de pêche avec une canne à pêche, et selon vos propres règles. Les ensembles inutiles en route vont à la banque et reviennent en un clic.
 ## Author: Danpiel
-## Version: 1.2.0
+## Version: 1.2.1
 ## Category: Inventory
 ## IconTexture: Interface\AddOns\dOutfits\Media\icon
 ## SavedVariables: dOutfitsDB, LibDanpielUIDB

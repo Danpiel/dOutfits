@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1
+
+- The parts of a set's line ("in the bags", "on by a rule") are divided by a slash: the game's Russian font does not
+  have the dot that stood there and shows an empty box for it.
+
+Only existing files changed: `/reload` after updating is enough.
+
 ## 1.2.0
 
 - **Export and import of the rules.** The "Export / import" button under the rules (or `/dof share`) shows
