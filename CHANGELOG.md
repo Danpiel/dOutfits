@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.2
+
+- **Set names in Russian on an English client.** They came out as rows of empty boxes in the flat look: the game's
+  western font file has no Cyrillic. Every text now has the letters of every alphabet.
+
+Only existing files changed: `/reload` after updating is enough.
+
 ## 1.2.1
 
 - The parts of a set's line ("in the bags", "on by a rule") are divided by a slash: the game's Russian font does not
