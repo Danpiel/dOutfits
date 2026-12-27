@@ -738,7 +738,7 @@ local function StatusText(set)
 	elseif #rules > 0 then
 		parts[#parts + 1] = GREY .. string.format(L["rules: %d"], #rules) .. "|r"
 	end
-	return table.concat(parts, GREY .. "  ·  |r"), counts
+	return table.concat(parts, GREY .. "  /  |r"), counts
 end
 
 local function ShowRowTooltip(row)
